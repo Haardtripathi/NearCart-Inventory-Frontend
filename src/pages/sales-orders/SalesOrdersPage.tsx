@@ -5,6 +5,8 @@ import { toast } from 'react-hot-toast'
 import { Download, Plus } from 'lucide-react'
 
 import { fetchAllSalesOrdersForExport, useSalesOrdersQuery } from '@/features/sales-orders/sales-orders.api'
+import { dispatchHoldText, useNow } from '@/features/sales-orders/delivery-batching'
+import { DeliveryChips } from '@/features/sales-orders/DeliveryChips'
 import { BranchSelector, CurrencyText } from '@/components/inventory/selectors'
 import { DataTable, EmptyState, ErrorState, FilterBar, LoadingState, PageHeader, PaginationControls, SearchInput, StatusBadge } from '@/components/common'
 import { Button, OptionSelect } from '@/components/ui'
@@ -30,6 +32,8 @@ export function SalesOrdersPage() {
   }
 
   const ordersQuery = useSalesOrdersQuery({ page, limit: 20, ...filters })
+  // Only ticks while a delivery-batching hold ("up to N min") is on screen.
+  const now = useNow(30_000, (ordersQuery.data?.items ?? []).some((order) => order.dispatchHold))
 
   // Exports every order matching the CURRENT filters, not just the 20-row page on screen — a shop
   // owner reconciling a day's/month's sales wants the whole filtered set in one file, not a manual
@@ -124,11 +128,32 @@ export function SalesOrdersPage() {
       <div className="rows-animate-in">
         <DataTable
           columns={[
-            { key: 'order', header: 'Order number', render: (order) => <Link className="font-medium text-slate-900 hover:text-primary" to={`/sales-orders/${order.id}`}>{order.orderNumber}</Link> },
+            {
+              key: 'order',
+              header: 'Order number',
+              render: (order) => (
+                <div className="flex flex-col items-start gap-1">
+                  <Link className="font-medium text-slate-900 hover:text-primary" to={`/sales-orders/${order.id}`}>{order.orderNumber}</Link>
+                  <DeliveryChips order={order} />
+                </div>
+              ),
+            },
             { key: 'customer', header: 'Customer', render: (order) => order.customer?.name ?? 'Walk-in' },
             { key: 'branch', header: 'Branch', render: (order) => order.branch.name },
             { key: 'source', header: 'Source', render: (order) => order.source },
-            { key: 'status', header: 'Status', render: (order) => <StatusBadge value={order.status} /> },
+            {
+              key: 'status',
+              header: 'Status',
+              render: (order) => {
+                const hold = dispatchHoldText(order, now)
+                return (
+                  <div className="flex flex-col items-start gap-1">
+                    <StatusBadge value={order.status} />
+                    {hold ? <span className="max-w-[16rem] text-xs leading-5 text-slate-500">{hold}</span> : null}
+                  </div>
+                )
+              },
+            },
             { key: 'payment', header: 'Payment', render: (order) => <StatusBadge value={order.paymentStatus} /> },
             { key: 'total', header: 'Total', render: (order) => <CurrencyText value={order.total} /> },
             { key: 'createdAt', header: 'Created', render: (order) => formatDateTime(order.createdAt) },

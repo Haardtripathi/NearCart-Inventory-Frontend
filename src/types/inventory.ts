@@ -158,8 +158,29 @@ export interface SalesOrder {
    */
   assignedDriverId?: Nullable<string>
   assignedDriver?: Nullable<DriverSummary>
+  /**
+   * Delivery batching (backend 279ea8f). Optional: an older backend sends none of them.
+   *  - checkoutGroupId / combinedDelivery: the customer ordered from this shop AND another shop in
+   *    one checkout, delivered in ONE NearCart driver trip — own-driver dispatch is refused.
+   *  - deliverySpeed: SAVER = cheaper shared delivery (the driver may carry other customers' orders).
+   *  - dispatchHold: a packed (READY) order deliberately held so it can be combined — NOT "no
+   *    driver found". See features/sales-orders/delivery-batching.tsx.
+   */
+  checkoutGroupId?: Nullable<string>
+  combinedDelivery?: Nullable<boolean>
+  deliverySpeed?: Nullable<DeliverySpeed>
+  deliveryTripId?: Nullable<string>
+  dispatchHold?: Nullable<DispatchHold>
   createdAt: string
   updatedAt: string
+}
+
+export type DeliverySpeed = 'STANDARD' | 'SAVER'
+
+export interface DispatchHold {
+  reason: 'WAITING_FOR_BASKET_SHOPS' | 'WAITING_FOR_SAVER_PARTNER'
+  /** ISO timestamp — the latest moment the order is held before it goes out on its own. */
+  releaseAt: string
 }
 
 export interface SalesOrderPayload {

@@ -13,6 +13,8 @@ import {
   useSalesOrderQuery,
 } from '@/features/sales-orders/sales-orders.api'
 import { useVerifiedDriversQuery } from '@/features/drivers/drivers.api'
+import { COMBINED_DELIVERY_NOTE, dispatchHoldText, useNow } from '@/features/sales-orders/delivery-batching'
+import { DeliveryChips } from '@/features/sales-orders/DeliveryChips'
 import { CurrencyText, QuantityText } from '@/components/inventory/selectors'
 import { DataTable, DetailGrid, DetailItem, EmptyState, ErrorState, InlineNotice, LoadingState, PageHeader, SectionCard, StatusBadge } from '@/components/common'
 import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input, OptionSelect } from '@/components/ui'
@@ -35,8 +37,13 @@ export function SalesOrderDetailPage() {
   const assignDriverMutation = useAssignSalesOrderDriverMutation()
   // Only needed once the order is READY and doesn't already have a driver — avoid firing this on
   // every order-detail view (DRAFT/CONFIRMED/DELIVERED orders never render the assign-driver UI).
+  // Delivery batching: a combinedDelivery order can only go with NearCart's driver, and a held
+  // order is waiting on purpose to share a trip — neither gets the manual assign-driver picker.
+  const holdNow = useNow(30_000, Boolean(orderQuery.data?.dispatchHold))
+  const holdText = orderQuery.data ? dispatchHoldText(orderQuery.data, holdNow) : null
+  const assignLocked = orderQuery.data?.combinedDelivery === true || Boolean(holdText)
   const verifiedDriversQuery = useVerifiedDriversQuery(
-    permissions.canManageSalesOrderLifecycle && orderQuery.data?.status === 'READY' && !orderQuery.data.assignedDriver,
+    permissions.canManageSalesOrderLifecycle && orderQuery.data?.status === 'READY' && !orderQuery.data.assignedDriver && !assignLocked,
   )
 
   if (orderQuery.isLoading) {
@@ -127,6 +134,10 @@ export function SalesOrderDetailPage() {
           <DetailItem label="Customer" value={order.customer?.name ?? 'Walk-in'} />
           <DetailItem label="Total" value={<CurrencyText value={order.total} />} />
         </DetailGrid>
+        <DeliveryChips order={order} className="mt-4" />
+        {order.combinedDelivery && !['REJECTED', 'CANCELLED', 'RETURNED', 'DELIVERED'].includes(order.status) ? (
+          <InlineNotice className="mt-4">{COMBINED_DELIVERY_NOTE}</InlineNotice>
+        ) : null}
         {order.notes ? <InlineNotice className="mt-4">{order.notes}</InlineNotice> : null}
       </SectionCard>
       {(['READY', 'OUT_FOR_DELIVERY', 'DELIVERED'] as string[]).includes(order.status) ? (
@@ -140,6 +151,24 @@ export function SalesOrderDetailPage() {
               <DetailItem label="Phone" value={order.assignedDriver.phone} />
               <DetailItem label="Vehicle" value={order.assignedDriver.vehicleType} />
             </DetailGrid>
+          ) : order.status === 'READY' && holdText ? (
+            // Held on purpose so it can share a driver trip — not a "no driver" problem.
+            <InlineNotice>{holdText}. NearCart sends a driver automatically.</InlineNotice>
+          ) : order.status === 'READY' && order.combinedDelivery ? (
+            <div className="space-y-3">
+              <InlineNotice>{COMBINED_DELIVERY_NOTE}</InlineNotice>
+              {permissions.canManageSalesOrderLifecycle ? (
+                <div className="flex flex-col gap-3 opacity-60 sm:flex-row sm:items-end" aria-disabled="true">
+                  <div className="w-full sm:max-w-sm">
+                    <p className="mb-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-slate-400">Assign driver</p>
+                    <OptionSelect value="" onValueChange={() => undefined} placeholder="NearCart assigns the driver" options={[]} disabled />
+                  </div>
+                  <Button disabled title={COMBINED_DELIVERY_NOTE}>
+                    Assign driver
+                  </Button>
+                </div>
+              ) : null}
+            </div>
           ) : order.status === 'READY' && !permissions.canManageSalesOrderLifecycle ? (
             <InlineNotice>A manager or org admin needs to assign a driver to this order.</InlineNotice>
           ) : order.status === 'READY' ? (
@@ -192,6 +221,7 @@ export function SalesOrderDetailPage() {
           )}
           {!order.assignedDriver &&
           order.status === 'READY' &&
+          !assignLocked &&
           permissions.canManageSalesOrderLifecycle &&
           !verifiedDriversQuery.isLoading &&
           !verifiedDriversQuery.isError &&
