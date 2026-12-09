@@ -8,6 +8,7 @@ import {
   useCancelSalesOrderMutation,
   useConfirmSalesOrderMutation,
   useDeliverSalesOrderMutation,
+  useDispatchSalesOrderMutation,
   useMarkSalesOrderReadyMutation,
   useRejectSalesOrderMutation,
   useSalesOrderQuery,
@@ -42,8 +43,10 @@ export function SalesOrderDetailPage() {
   const holdNow = useNow(30_000, Boolean(orderQuery.data?.dispatchHold))
   const holdText = orderQuery.data ? dispatchHoldText(orderQuery.data, holdNow) : null
   const assignLocked = orderQuery.data?.combinedDelivery === true || Boolean(holdText)
+  const dispatchMutation = useDispatchSalesOrderMutation()
   const verifiedDriversQuery = useVerifiedDriversQuery(
     permissions.canManageSalesOrderLifecycle && orderQuery.data?.status === 'READY' && !orderQuery.data.assignedDriver && !assignLocked,
+    { branchId: orderQuery.data?.branchId, shopOnly: orderQuery.data?.driverDispatchMode === 'OWN_DRIVER' },
   )
 
   if (orderQuery.isLoading) {
@@ -59,6 +62,9 @@ export function SalesOrderDetailPage() {
   }
 
   const order = orderQuery.data
+  // A revised order is out with the customer: the backend refuses Confirm until they answer.
+  const partialState = order.partialFulfilment?.state ?? null
+  const awaitingCustomer = order.status === 'PENDING' && partialState === 'AWAITING_CUSTOMER'
 
   return (
     <div className="animate-fade-in-up space-y-6">
@@ -69,6 +75,7 @@ export function SalesOrderDetailPage() {
           <div className="flex flex-wrap gap-2">
             {permissions.canManageSalesOrderLifecycle && (order.status === 'DRAFT' || order.status === 'PENDING') ? (
               <>
+                {awaitingCustomer ? null : (
                 <Button loading={confirmMutation.isPending} loadingText="Confirming..." onClick={async () => {
                   try {
                     await confirmMutation.mutateAsync(order.id)
@@ -81,8 +88,9 @@ export function SalesOrderDetailPage() {
                     toast.error(parseApiError(error).message || 'Could not confirm order')
                   }
                 }}>
-                  Confirm
+                  {partialState === 'CUSTOMER_ACCEPTED' ? 'Confirm revised order' : 'Confirm'}
                 </Button>
+                )}
                 <Button variant="destructive" onClick={() => setRejectOpen(true)}>
                   Reject
                 </Button>
@@ -112,7 +120,10 @@ export function SalesOrderDetailPage() {
                 Cancel
               </Button>
             ) : null}
-            {permissions.canManageSalesOrderLifecycle && order.status === 'OUT_FOR_DELIVERY' ? (
+            {/* Counter sales (walk-in/phone/WhatsApp) are handed over at the shop — without this they could
+                only be marked ready and then sat in READY forever on the web (mobile already allowed it). */}
+            {permissions.canManageSalesOrderLifecycle &&
+            (order.status === 'OUT_FOR_DELIVERY' || (order.source !== 'APP' && (order.status === 'CONFIRMED' || order.status === 'READY'))) ? (
               <Button loading={deliverMutation.isPending} loadingText="Delivering..." onClick={async () => {
                 try {
                   await deliverMutation.mutateAsync(order.id)
@@ -139,6 +150,16 @@ export function SalesOrderDetailPage() {
           <InlineNotice className="mt-4">{COMBINED_DELIVERY_NOTE}</InlineNotice>
         ) : null}
         {order.notes ? <InlineNotice className="mt-4">{order.notes}</InlineNotice> : null}
+        {awaitingCustomer ? (
+          <InlineNotice className="mt-4" tone="warning">
+            A revised order (some items unavailable) is waiting for the customer to accept or decline. You can confirm once they reply.
+          </InlineNotice>
+        ) : null}
+        {order.status === 'PENDING' && partialState === 'CUSTOMER_ACCEPTED' ? (
+          <InlineNotice className="mt-4" tone="warning">
+            The customer accepted the revised order. Confirming commits the reduced items and updates stock.
+          </InlineNotice>
+        ) : null}
       </SectionCard>
       {(['READY', 'OUT_FOR_DELIVERY', 'DELIVERED'] as string[]).includes(order.status) ? (
         <SectionCard
@@ -193,7 +214,10 @@ export function SalesOrderDetailPage() {
                     placeholder={verifiedDriversQuery.isLoading ? 'Loading drivers...' : 'Select a verified driver'}
                     options={(verifiedDriversQuery.data ?? []).map((driver) => ({
                       value: driver.id,
-                      label: `${driver.fullName} · ${driver.phone} · ${driver.vehicleType}`,
+                      // The backend refuses an offline or busy driver — say so before the click.
+                      label: `${driver.fullName} · ${driver.phone} · ${driver.vehicleType}${
+                        driver.isOnline === false ? ' · offline' : driver.isBusy ? ' · on a delivery' : ''
+                      }`,
                     }))}
                     disabled={verifiedDriversQuery.isLoading}
                   />
@@ -214,6 +238,23 @@ export function SalesOrderDetailPage() {
                 >
                   Assign driver
                 </Button>
+                {order.source === 'APP' ? (
+                <Button
+                  variant="outline"
+                  loading={dispatchMutation.isPending}
+                  loadingText="Finding a driver..."
+                  onClick={async () => {
+                    try {
+                      const updated = await dispatchMutation.mutateAsync(order.id)
+                      toast.success(updated.assignedDriverId ? 'Driver assigned' : "Looking for a driver — the next free one will be assigned")
+                    } catch (error) {
+                      toast.error(parseApiError(error).message || 'Could not find a driver')
+                    }
+                  }}
+                >
+                  Let NearCart choose
+                </Button>
+                ) : null}
               </div>
             )
           ) : (

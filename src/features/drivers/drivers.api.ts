@@ -35,11 +35,23 @@ export const driversKeys = {
 // SalesOrderDetailPage) should pass a scoped condition — otherwise every order-detail page view
 // (including DRAFT/CONFIRMED/DELIVERED orders that will never show the assign-driver UI) fires an
 // unnecessary request.
-export function useVerifiedDriversQuery(enabled = true) {
+// `branchId` (the order's branch) narrows the list to what the backend will actually accept for
+// that order: the NearCart pool plus THAT branch's own drivers — without it the list also offered
+// other branches' own drivers, which assign-driver refuses. `shopOnly` = only the branch's own
+// drivers (an OWN_DRIVER order).
+export function useVerifiedDriversQuery(enabled = true, scope: { branchId?: string; shopOnly?: boolean } = {}) {
   return useQuery({
-    queryKey: driversKeys.verified,
+    queryKey: [...driversKeys.verified, scope.branchId ?? null, Boolean(scope.shopOnly)],
     queryFn: async () =>
-      unwrapResponse<DriverSummary[]>(api.get('/drivers', { params: { status: 'VERIFIED' } })),
+      unwrapResponse<DriverSummary[]>(
+        api.get('/drivers', {
+          params: {
+            status: 'VERIFIED',
+            ...(scope.branchId ? { branchId: scope.branchId } : {}),
+            ...(scope.shopOnly ? { shopOnly: true } : {}),
+          },
+        }),
+      ),
     staleTime: 30_000,
     enabled,
   })

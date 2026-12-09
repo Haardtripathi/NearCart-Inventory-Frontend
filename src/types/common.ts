@@ -328,6 +328,10 @@ export interface DriverSummary {
   fullName: string
   phone: string
   vehicleType: string
+  /** Only on GET /drivers rows: online with a fresh location / already carrying an order. */
+  isOnline?: boolean
+  isBusy?: boolean
+  isShopDriver?: boolean
 }
 
 export interface ListState<T> {

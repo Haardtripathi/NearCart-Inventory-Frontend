@@ -171,6 +171,13 @@ export interface SalesOrder {
   deliverySpeed?: Nullable<DeliverySpeed>
   deliveryTripId?: Nullable<string>
   dispatchHold?: Nullable<DispatchHold>
+  /** NEARCART (default) or OWN_DRIVER — an own-driver order only accepts this branch's drivers. */
+  driverDispatchMode?: Nullable<'NEARCART' | 'OWN_DRIVER'>
+  /**
+   * Shop-side "some items unavailable" proposal (Partner app). While AWAITING_CUSTOMER the backend
+   * refuses Confirm; CUSTOMER_ACCEPTED means Confirm applies the reduced order.
+   */
+  partialFulfilment?: Nullable<{ state: 'AWAITING_CUSTOMER' | 'CUSTOMER_ACCEPTED' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED' }>
   createdAt: string
   updatedAt: string
 }

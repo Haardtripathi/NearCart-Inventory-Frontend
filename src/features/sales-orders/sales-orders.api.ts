@@ -208,3 +208,20 @@ export function useAssignSalesOrderDriverMutation() {
     },
   })
 }
+
+// READY order with no driver -> let NearCart pick the nearest free driver (or re-pick after an
+// own driver declined/timed out). `POST /api/sales-orders/:id/dispatch`.
+export function useDispatchSalesOrderMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (id: string) =>
+      unwrapResponse<SalesOrder>(api.post(`/sales-orders/${id}/dispatch`, { dispatchMode: 'NEARCART' })),
+    onSuccess: async (_, id) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['sales-orders'] }),
+        queryClient.invalidateQueries({ queryKey: salesOrdersKeys.detail(id) }),
+      ])
+    },
+  })
+}
