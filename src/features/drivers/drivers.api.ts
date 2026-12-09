@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api, unwrapResponse } from '@/lib/axios'
-import type { Driver, DriverStatus, DriverSummary, ListState } from '@/types/common'
+import type { Driver, DriverShopCode, DriverStatus, DriverSummary, ListState, ShopDriver } from '@/types/common'
 
 /**
  * Platform-wide gig-driver pool (Swiggy/Zomato-style) — see PHASE1_REQUIREMENTS.md
@@ -25,6 +25,8 @@ const DRIVERS_PAGE_SIZE = 20
 
 export const driversKeys = {
   verified: ['drivers', 'verified'] as const,
+  shop: (branchId: string | null) => ['drivers', 'shop', branchId] as const,
+  ownPicker: (branchId: string | null) => ['drivers', 'own-picker', branchId] as const,
   platformList: (status: DriverStatus | '' | undefined, page: number) =>
     ['platform', 'drivers', status || 'ALL', page] as const,
 }
@@ -99,6 +101,51 @@ export function useSuspendDriverMutation() {
         queryClient.invalidateQueries({ queryKey: ['platform', 'drivers'] }),
         queryClient.invalidateQueries({ queryKey: driversKeys.verified }),
       ])
+    },
+  })
+}
+
+// ---- Shop-owned drivers (MANAGER_ROLES; same endpoints as the Partner app) ----
+
+// GET /api/drivers/shop — drivers who joined this org's branches with a store code (already
+// narrowed server-side to the caller's branch access). Optional `branchId` filter.
+export function useShopDriversQuery(enabled = true, branchId?: string | null) {
+  return useQuery({
+    queryKey: driversKeys.shop(branchId ?? null),
+    queryFn: async () => unwrapResponse<ShopDriver[]>(api.get('/drivers/shop', { params: branchId ? { branchId } : {} })),
+    enabled,
+    // Online/busy changes while the page is open.
+    refetchInterval: 30_000,
+  })
+}
+
+// GET /api/drivers?branchId=&shopOnly=true — the branch's own drivers with online/busy state, for
+// the "send with my own driver" choice when marking an order ready.
+export function useOwnDriverPickerQuery(branchId: string | null | undefined, enabled = true) {
+  return useQuery({
+    queryKey: driversKeys.ownPicker(branchId ?? null),
+    queryFn: async () => unwrapResponse<DriverSummary[]>(api.get('/drivers', { params: { branchId, shopOnly: true } })),
+    enabled: enabled && Boolean(branchId),
+    staleTime: 10_000,
+  })
+}
+
+// POST /api/drivers/shop-codes — a one-time, single-driver store code (~3 minutes) for a branch.
+// The driver types it at sign-up or in their profile and joins that branch.
+export function useCreateShopDriverCodeMutation() {
+  return useMutation({
+    mutationFn: async (branchId: string) => unwrapResponse<DriverShopCode>(api.post('/drivers/shop-codes', { branchId })),
+  })
+}
+
+// DELETE /api/drivers/shop/:driverId — the driver goes back to being a regular NearCart driver.
+export function useRemoveShopDriverMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (driverId: string) => unwrapResponse<{ id: string }>(api.delete(`/drivers/shop/${driverId}`)),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['drivers'] })
     },
   })
 }

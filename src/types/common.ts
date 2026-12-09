@@ -334,6 +334,28 @@ export interface DriverSummary {
   isShopDriver?: boolean
 }
 
+/** GET /api/drivers/shop — a driver who joined one of this org's branches with a store code. */
+export interface ShopDriver {
+  id: string
+  fullName: string
+  phone: string
+  vehicleType: string
+  vehicleNumber?: string | null
+  /** NearCart still approves every driver, shop-owned or not. */
+  status: 'PENDING_VERIFICATION' | 'VERIFIED' | 'SUSPENDED'
+  joinedAt: string
+  branch: { id: string; name: string }
+  isOnline: boolean
+  isBusy: boolean
+}
+
+/** POST /api/drivers/shop-codes — one-time, single-driver, ~3-minute store code for a branch. */
+export interface DriverShopCode {
+  code: string
+  expiresAt: string
+  branch: { id: string; name: string }
+}
+
 export interface ListState<T> {
   items: T[]
   pagination: PaginationMeta

@@ -177,12 +177,50 @@ export interface SalesOrder {
    * Shop-side "some items unavailable" proposal (Partner app). While AWAITING_CUSTOMER the backend
    * refuses Confirm; CUSTOMER_ACCEPTED means Confirm applies the reduced order.
    */
-  partialFulfilment?: Nullable<{ state: 'AWAITING_CUSTOMER' | 'CUSTOMER_ACCEPTED' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED' }>
+  partialFulfilment?: Nullable<PartialFulfilment>
   createdAt: string
   updatedAt: string
 }
 
 export type DeliverySpeed = 'STANDARD' | 'SAVER'
+
+export type PartialFulfilmentState = 'AWAITING_CUSTOMER' | 'CUSTOMER_ACCEPTED' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED'
+
+/** A line the shop said it cannot supply at all. */
+export interface PartialFulfilmentRemovedItem {
+  itemId: string
+  name: string
+  variantName?: Nullable<string>
+  quantity: number
+  lineTotal: number
+}
+
+/** A line the shop can only supply part of. */
+export interface PartialFulfilmentReducedItem {
+  itemId: string
+  name: string
+  variantName?: Nullable<string>
+  fromQuantity: number
+  toQuantity: number
+  lineTotal: number
+}
+
+/**
+ * What the shop asked the customer to approve (POST /sales-orders/:id/propose-partial). Every
+ * field but `state` is optional: an older backend may send less.
+ */
+export interface PartialFulfilment {
+  state: PartialFulfilmentState
+  proposedAt?: Nullable<string>
+  respondedAt?: Nullable<string>
+  expiresAt?: Nullable<string>
+  note?: Nullable<string>
+  removedItems?: Nullable<PartialFulfilmentRemovedItem[]>
+  reducedItems?: Nullable<PartialFulfilmentReducedItem[]>
+  originalTotal?: Nullable<number>
+  proposedTotal?: Nullable<number>
+  proposedAmountPayable?: Nullable<number>
+}
 
 export interface DispatchHold {
   reason: 'WAITING_FOR_BASKET_SHOPS' | 'WAITING_FOR_SAVER_PARTNER'

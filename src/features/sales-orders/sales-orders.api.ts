@@ -176,14 +176,30 @@ export function useDeliverSalesOrderMutation() {
   })
 }
 
-// CONFIRMED -> READY. Per PHASE1_REQUIREMENTS.md "Driver API contract":
-// `PATCH /api/sales-orders/:id/mark-ready`.
+export interface MarkReadyChoice {
+  id: string
+  /** Omitted = NEARCART (nearest free driver — the backend's default). */
+  dispatchMode?: 'NEARCART' | 'OWN_DRIVER'
+  /** Required with OWN_DRIVER: one of the order branch's own drivers, online and free. */
+  driverId?: string
+}
+
+// CONFIRMED -> READY. `PATCH /api/sales-orders/:id/mark-ready` with an optional
+// `{ dispatchMode, driverId }` body, same as the Partner app. A combinedDelivery order only
+// accepts NEARCART; an OWN_DRIVER pick that went offline/busy is a 409 and the order stays
+// CONFIRMED.
 export function useMarkSalesOrderReadyMutation() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async (id: string) => unwrapResponse<SalesOrder>(api.patch(`/sales-orders/${id}/mark-ready`)),
-    onSuccess: async (_, id) => {
+    mutationFn: async ({ id, dispatchMode, driverId }: MarkReadyChoice) =>
+      unwrapResponse<SalesOrder>(
+        api.patch(
+          `/sales-orders/${id}/mark-ready`,
+          dispatchMode ? { dispatchMode, ...(dispatchMode === 'OWN_DRIVER' && driverId ? { driverId } : {}) } : undefined,
+        ),
+      ),
+    onSuccess: async (_, { id }) => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['sales-orders'] }),
         queryClient.invalidateQueries({ queryKey: salesOrdersKeys.detail(id) }),
@@ -221,6 +237,32 @@ export function useDispatchSalesOrderMutation() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['sales-orders'] }),
         queryClient.invalidateQueries({ queryKey: salesOrdersKeys.detail(id) }),
+      ])
+    },
+  })
+}
+
+export interface ProposePartialPayload {
+  id: string
+  /** Every order line with what the shop can supply (0 = none), never more than ordered. */
+  items: Array<{ salesOrderItemId: string; availableQuantity: number }>
+  /** Optional one-liner the customer sees. */
+  note?: string
+}
+
+// "Some items unavailable": `POST /api/sales-orders/:id/propose-partial` (MANAGER_ROLES, PENDING
+// only, at least one line must stay above 0). The order stays PENDING while the customer decides;
+// the backend confirms/cancels it on their answer and pushes the shop. No stock moves here.
+export function useProposePartialSalesOrderMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async ({ id, items, note }: ProposePartialPayload) =>
+      unwrapResponse<SalesOrder>(api.post(`/sales-orders/${id}/propose-partial`, { items, ...(note ? { note } : {}) })),
+    onSuccess: async (_, variables) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['sales-orders'] }),
+        queryClient.invalidateQueries({ queryKey: salesOrdersKeys.detail(variables.id) }),
       ])
     },
   })

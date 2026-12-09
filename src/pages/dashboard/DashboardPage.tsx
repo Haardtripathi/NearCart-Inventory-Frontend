@@ -3,6 +3,7 @@ import { ArrowRight, Boxes, PackageSearch, ShoppingCart, Store, TrendingDown } f
 import { useTranslation } from 'react-i18next'
 
 import { useDashboardQuery } from '@/features/dashboard/dashboard.api'
+import { ShopStatusPanel } from '@/features/shop-status/ShopStatusPanel'
 import { CurrencyText, QuantityText } from '@/components/inventory/selectors'
 import { Button, Card, CardContent } from '@/components/ui'
 import { EmptyState, ErrorState, LoadingState, MetricCard, PageHeader, SectionCard, StatusBadge } from '@/components/common'
@@ -69,6 +70,8 @@ export function DashboardPage() {
           </Button>
         }
       />
+
+      <ShopStatusPanel />
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
         {cardMeta.map((card) => {

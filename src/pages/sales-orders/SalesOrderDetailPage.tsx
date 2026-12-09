@@ -10,10 +10,12 @@ import {
   useDeliverSalesOrderMutation,
   useDispatchSalesOrderMutation,
   useMarkSalesOrderReadyMutation,
+  useProposePartialSalesOrderMutation,
   useRejectSalesOrderMutation,
   useSalesOrderQuery,
 } from '@/features/sales-orders/sales-orders.api'
-import { useVerifiedDriversQuery } from '@/features/drivers/drivers.api'
+import { useOwnDriverPickerQuery, useVerifiedDriversQuery } from '@/features/drivers/drivers.api'
+import { PartialFulfilmentDialog, PartialFulfilmentSummary } from '@/features/sales-orders/PartialFulfilment'
 import { COMBINED_DELIVERY_NOTE, dispatchHoldText, useNow } from '@/features/sales-orders/delivery-batching'
 import { DeliveryChips } from '@/features/sales-orders/DeliveryChips'
 import { CurrencyText, QuantityText } from '@/components/inventory/selectors'
@@ -29,6 +31,12 @@ export function SalesOrderDetailPage() {
   const [rejectOpen, setRejectOpen] = useState(false)
   const [rejectReason, setRejectReason] = useState('')
   const [selectedDriverId, setSelectedDriverId] = useState('')
+  const [partialOpen, setPartialOpen] = useState(false)
+  // Mark-ready dispatch choice for app orders (Partner app's DriverDispatchSheet).
+  const [readyOpen, setReadyOpen] = useState(false)
+  const [readyMode, setReadyMode] = useState<'NEARCART' | 'OWN_DRIVER'>('NEARCART')
+  const [readyDriverId, setReadyDriverId] = useState('')
+  const proposeMutation = useProposePartialSalesOrderMutation()
   const orderQuery = useSalesOrderQuery(id)
   const confirmMutation = useConfirmSalesOrderMutation()
   const rejectMutation = useRejectSalesOrderMutation()
@@ -44,6 +52,7 @@ export function SalesOrderDetailPage() {
   const holdText = orderQuery.data ? dispatchHoldText(orderQuery.data, holdNow) : null
   const assignLocked = orderQuery.data?.combinedDelivery === true || Boolean(holdText)
   const dispatchMutation = useDispatchSalesOrderMutation()
+  const ownDriversQuery = useOwnDriverPickerQuery(orderQuery.data?.branchId, readyOpen && readyMode === 'OWN_DRIVER')
   const verifiedDriversQuery = useVerifiedDriversQuery(
     permissions.canManageSalesOrderLifecycle && orderQuery.data?.status === 'READY' && !orderQuery.data.assignedDriver && !assignLocked,
     { branchId: orderQuery.data?.branchId, shopOnly: orderQuery.data?.driverDispatchMode === 'OWN_DRIVER' },
@@ -96,11 +105,25 @@ export function SalesOrderDetailPage() {
                 </Button>
               </>
             ) : null}
+            {permissions.canManageSalesOrderLifecycle && order.status === 'PENDING' && !awaitingCustomer ? (
+              <Button variant="outline" onClick={() => setPartialOpen(true)}>
+                Some items unavailable
+              </Button>
+            ) : null}
             {permissions.canManageSalesOrderLifecycle && order.status === 'CONFIRMED' ? (
-              <Button loading={markReadyMutation.isPending} loadingText="Marking ready..." onClick={async () => {
+              <Button loading={markReadyMutation.isPending && !readyOpen} loadingText="Marking ready..." onClick={async () => {
+                // App orders go out with a driver, so staff choose who delivers — except a combined
+                // basket, which only NearCart's driver can carry (the backend refuses OWN_DRIVER).
+                // Counter sales keep the one-click mark-ready.
+                if (order.source === 'APP' && !order.combinedDelivery) {
+                  setReadyMode('NEARCART')
+                  setReadyDriverId('')
+                  setReadyOpen(true)
+                  return
+                }
                 try {
-                  await markReadyMutation.mutateAsync(order.id)
-                  toast.success('Order marked ready')
+                  await markReadyMutation.mutateAsync(order.source === 'APP' ? { id: order.id, dispatchMode: 'NEARCART' } : { id: order.id })
+                  toast.success(order.combinedDelivery ? "Order ready — NearCart's driver collects it with the customer's other order" : 'Order marked ready')
                 } catch (error) {
                   toast.error(parseApiError(error).message || 'Could not mark order ready')
                 }
@@ -160,6 +183,7 @@ export function SalesOrderDetailPage() {
             The customer accepted the revised order. Confirming commits the reduced items and updates stock.
           </InlineNotice>
         ) : null}
+        {order.partialFulfilment ? <PartialFulfilmentSummary proposal={order.partialFulfilment} className="mt-4" /> : null}
       </SectionCard>
       {(['READY', 'OUT_FOR_DELIVERY', 'DELIVERED'] as string[]).includes(order.status) ? (
         <SectionCard
@@ -290,6 +314,131 @@ export function SalesOrderDetailPage() {
           />
         </div>
       </SectionCard>
+
+      {partialOpen ? (
+      <PartialFulfilmentDialog
+        order={order}
+        open={partialOpen}
+        onOpenChange={setPartialOpen}
+        loading={proposeMutation.isPending}
+        onRejectInstead={() => {
+          setPartialOpen(false)
+          setRejectOpen(true)
+        }}
+        onSubmit={async (payload) => {
+          try {
+            await proposeMutation.mutateAsync({ id: order.id, ...payload })
+            toast.success('Sent to the customer for approval')
+            setPartialOpen(false)
+          } catch (error) {
+            toast.error(parseApiError(error).message || 'Could not send this to the customer')
+          }
+        }}
+      />
+      ) : null}
+
+      <Dialog open={readyOpen} onOpenChange={setReadyOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Mark ready — who delivers?</DialogTitle>
+            <DialogDescription>NearCart sends the nearest free driver (your own drivers included), or pick one of this branch's own drivers.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            {([
+              ['NEARCART', 'NearCart driver', 'The nearest free driver is assigned automatically.'],
+              ['OWN_DRIVER', 'My own driver', "Pick one of this branch's drivers. If they decline, you'll be asked to choose again."],
+            ] as const).map(([value, title, subtitle]) => (
+              <label
+                key={value}
+                className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${readyMode === value ? 'border-primary bg-primary/5' : 'border-slate-200'}`}
+              >
+                <input
+                  type="radio"
+                  name="dispatch-mode"
+                  className="mt-1"
+                  checked={readyMode === value}
+                  onChange={() => {
+                    setReadyMode(value)
+                    setReadyDriverId('')
+                  }}
+                />
+                <span>
+                  <span className="block font-medium text-slate-900">{title}</span>
+                  <span className="block text-xs text-slate-500">{subtitle}</span>
+                </span>
+              </label>
+            ))}
+            {readyMode === 'OWN_DRIVER' ? (
+              ownDriversQuery.isError ? (
+                <InlineNotice tone="warning">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <span>Your drivers could not be loaded right now.</span>
+                    <Button size="sm" variant="outline" onClick={() => void ownDriversQuery.refetch()}>
+                      Retry
+                    </Button>
+                  </div>
+                </InlineNotice>
+              ) : !ownDriversQuery.isLoading && (ownDriversQuery.data ?? []).length === 0 ? (
+                <InlineNotice tone="warning">This branch has no drivers of its own yet. Add one from the Shop drivers page.</InlineNotice>
+              ) : (
+                <OptionSelect
+                  value={readyDriverId}
+                  onValueChange={setReadyDriverId}
+                  placeholder={ownDriversQuery.isLoading ? 'Loading drivers...' : 'Select one of your drivers'}
+                  disabled={ownDriversQuery.isLoading}
+                  // Only an online, free driver can take it — the backend refuses the rest.
+                  options={(ownDriversQuery.data ?? [])
+                    .filter((driver) => driver.isOnline === true && !driver.isBusy)
+                    .map((driver) => ({ value: driver.id, label: `${driver.fullName} · ${driver.phone} · ${driver.vehicleType}` }))}
+                />
+              )
+            ) : null}
+            {readyMode === 'OWN_DRIVER' && (ownDriversQuery.data ?? []).some((driver) => driver.isOnline !== true || driver.isBusy) ? (
+              <p className="text-xs text-slate-500">
+                Not available now:{' '}
+                {(ownDriversQuery.data ?? [])
+                  .filter((driver) => driver.isOnline !== true || driver.isBusy)
+                  .map((driver) => `${driver.fullName} (${driver.isBusy ? 'on a delivery' : 'offline'})`)
+                  .join(', ')}
+              </p>
+            ) : null}
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setReadyOpen(false)}>Cancel</Button>
+              <Button
+                disabled={readyMode === 'OWN_DRIVER' && !readyDriverId}
+                loading={markReadyMutation.isPending}
+                loadingText="Marking ready..."
+                onClick={async () => {
+                  try {
+                    const updated = await markReadyMutation.mutateAsync({
+                      id: order.id,
+                      dispatchMode: readyMode,
+                      ...(readyMode === 'OWN_DRIVER' ? { driverId: readyDriverId } : {}),
+                    })
+                    toast.success(
+                      readyMode === 'OWN_DRIVER'
+                        ? updated.assignedDriverId
+                          ? 'Order ready — sent to your driver'
+                          : "Order ready — your driver couldn't take it, pick another"
+                        : 'Order ready — finding a driver',
+                    )
+                    setReadyOpen(false)
+                  } catch (error) {
+                    toast.error(parseApiError(error).message || 'Could not mark order ready')
+                    // Usually a driver's state changed under us — show the current picture.
+                    if (readyMode === 'OWN_DRIVER') {
+                      setReadyDriverId('')
+                      void ownDriversQuery.refetch()
+                    }
+                  }
+                }}
+              >
+                Mark ready
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={rejectOpen} onOpenChange={setRejectOpen}>
         <DialogContent className="max-w-lg">

@@ -257,6 +257,12 @@ export const router = createBrowserRouter([
               Component: (await import('@/pages/drivers/DriversPage')).DriversPage,
             }),
           },
+          {
+            path: 'shop-drivers',
+            lazy: async () => ({
+              Component: (await import('@/pages/drivers/ShopDriversPage')).ShopDriversPage,
+            }),
+          },
         ],
       },
     ],

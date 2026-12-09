@@ -116,6 +116,7 @@ const navigationSections: NavigationSection[] = [
       { to: '/sales-orders', label: 'Sales Orders', translationKey: 'salesOrders', icon: ShoppingCart, visibilityKey: 'salesOrders' },
       { to: '/stock-transfers', label: 'Stock Transfers', translationKey: 'stockTransfers', icon: ArrowRightLeft, visibilityKey: 'stockTransfers' },
       { to: '/branches', label: 'Branches', translationKey: 'branches', icon: Store, visibilityKey: 'branches' },
+      { to: '/shop-drivers', label: 'Shop Drivers', icon: Bike, requiresAnyRole: ['SUPER_ADMIN', 'ORG_ADMIN', 'MANAGER'] },
     ],
   },
   {
@@ -317,6 +318,11 @@ const routeMeta: RouteMeta[] = [
     match: /^\/platform\/organizations/,
     titleDefault: 'Platform Organizations',
     descriptionDefault: 'Cross-organization overview for the platform owner: activity, volume, and health signals across every tenant.',
+  },
+  {
+    match: /^\/shop-drivers/,
+    titleDefault: 'Shop Drivers',
+    descriptionDefault: "Your branches' own delivery drivers and their store codes.",
   },
   {
     match: /^\/drivers/,
