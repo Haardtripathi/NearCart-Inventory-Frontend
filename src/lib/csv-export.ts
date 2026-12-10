@@ -25,7 +25,7 @@ export function rowsToCsv<T>(rows: T[], columns: CsvColumn<T>[]): string {
   const lines = rows.map((row) => columns.map((column) => escapeCsvCell(column.accessor(row))).join(','))
   // Leading BOM so Excel (the overwhelmingly common consumer of a shop-owner's exported CSV)
   // correctly detects UTF-8 instead of misrendering non-ASCII customer/product names.
-  return `﻿${[header, ...lines].join('\r\n')}`
+  return `\uFEFF${[header, ...lines].join('\r\n')}`
 }
 
 /**
