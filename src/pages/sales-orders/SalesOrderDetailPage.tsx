@@ -105,7 +105,8 @@ export function SalesOrderDetailPage() {
                 </Button>
               </>
             ) : null}
-            {permissions.canManageSalesOrderLifecycle && order.status === 'PENDING' && !awaitingCustomer ? (
+            {/* Only a NearCart customer can answer a revised order — a counter sale has nobody to ask. */}
+            {permissions.canManageSalesOrderLifecycle && order.source === 'APP' && order.status === 'PENDING' && !awaitingCustomer ? (
               <Button variant="outline" onClick={() => setPartialOpen(true)}>
                 Some items unavailable
               </Button>

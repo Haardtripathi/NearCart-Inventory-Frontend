@@ -26,7 +26,11 @@ export function PartialFulfilmentSummary({ proposal, className }: { proposal: Pa
   const removed = Array.isArray(proposal.removedItems) ? proposal.removedItems : []
   const reduced = Array.isArray(proposal.reducedItems) ? proposal.reducedItems : []
   const outcome = OUTCOME[proposal.state]
-  const newTotal = proposal.proposedAmountPayable ?? proposal.proposedTotal ?? null
+  // Compare like with like: `originalTotal`/`proposedTotal` are the goods value, while
+  // `proposedAmountPayable` also carries the (unchanged) delivery fee — striking ₹300 of goods
+  // through next to a ₹143 bill made the cut look far smaller than it was.
+  const newTotal = proposal.proposedTotal ?? null
+  const customerPays = proposal.proposedAmountPayable ?? null
 
   if (removed.length === 0 && reduced.length === 0 && !outcome) {
     return null
@@ -73,6 +77,12 @@ export function PartialFulfilmentSummary({ proposal, className }: { proposal: Pa
           <span className="font-semibold">
             <CurrencyText value={newTotal} />
           </span>
+          {customerPays !== null && customerPays !== newTotal ? (
+            <span className="text-slate-500">
+              {' '}
+              · customer pays <CurrencyText value={customerPays} /> with delivery
+            </span>
+          ) : null}
         </p>
       ) : null}
       {proposal.note ? <p className="text-xs text-slate-500">Your note: “{proposal.note}”</p> : null}
