@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Bell, Check, PackageSearch, ShoppingCart } from 'lucide-react'
+import { Bell, Bike, Check, CircleX, MessageSquareWarning, PackageSearch, ShoppingCart, TriangleAlert } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 
@@ -23,6 +23,11 @@ const MAX_BADGE_COUNT = 9
 const NOTIFICATION_ICON_BY_TYPE: Record<string, { icon: LucideIcon; className: string }> = {
   NEW_ORDER: { icon: ShoppingCart, className: 'bg-blue-50 text-blue-600' },
   LOW_STOCK: { icon: PackageSearch, className: 'bg-amber-50 text-amber-600' },
+  ORDER_AUTOASSIGN_FAILED: { icon: TriangleAlert, className: 'bg-rose-50 text-rose-600' },
+  ORDER_DRIVER_ARRIVED: { icon: Bike, className: 'bg-blue-50 text-blue-600' },
+  ORDER_PARTIAL_RESPONSE: { icon: MessageSquareWarning, className: 'bg-amber-50 text-amber-600' },
+  // The customer cancelled a pending app order — don't pack it. Opens the order like NEW_ORDER.
+  ORDER_CUSTOMER_CANCELLED: { icon: CircleX, className: 'bg-rose-50 text-rose-600' },
 }
 
 function getNotificationVisual(type: string) {

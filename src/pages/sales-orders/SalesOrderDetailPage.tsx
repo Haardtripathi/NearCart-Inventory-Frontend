@@ -18,6 +18,7 @@ import { useOwnDriverPickerQuery, useVerifiedDriversQuery } from '@/features/dri
 import { PartialFulfilmentDialog, PartialFulfilmentSummary } from '@/features/sales-orders/PartialFulfilment'
 import { COMBINED_DELIVERY_NOTE, dispatchHoldText, useNow } from '@/features/sales-orders/delivery-batching'
 import { DeliveryChips } from '@/features/sales-orders/DeliveryChips'
+import { driverStatusText } from '@/features/sales-orders/driver-status'
 import { CurrencyText, QuantityText } from '@/components/inventory/selectors'
 import { DataTable, DetailGrid, DetailItem, EmptyState, ErrorState, InlineNotice, LoadingState, PageHeader, SectionCard, StatusBadge } from '@/components/common'
 import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input, OptionSelect } from '@/components/ui'
@@ -50,6 +51,7 @@ export function SalesOrderDetailPage() {
   // order is waiting on purpose to share a trip — neither gets the manual assign-driver picker.
   const holdNow = useNow(30_000, Boolean(orderQuery.data?.dispatchHold))
   const holdText = orderQuery.data ? dispatchHoldText(orderQuery.data, holdNow) : null
+  const driverStatus = orderQuery.data ? driverStatusText(orderQuery.data) : null
   const assignLocked = orderQuery.data?.combinedDelivery === true || Boolean(holdText)
   const dispatchMutation = useDispatchSalesOrderMutation()
   const ownDriversQuery = useOwnDriverPickerQuery(orderQuery.data?.branchId, readyOpen && readyMode === 'OWN_DRIVER')
@@ -196,6 +198,12 @@ export function SalesOrderDetailPage() {
               <DetailItem label="Driver" value={order.assignedDriver.fullName} />
               <DetailItem label="Phone" value={order.assignedDriver.phone} />
               <DetailItem label="Vehicle" value={order.assignedDriver.vehicleType} />
+              {driverStatus ? (
+                <DetailItem
+                  label="Driver status"
+                  value={<span className={driverStatus.tone === 'waiting' ? 'text-amber-700' : 'text-emerald-700'}>{driverStatus.text}</span>}
+                />
+              ) : null}
             </DetailGrid>
           ) : order.status === 'READY' && holdText ? (
             // Held on purpose so it can share a driver trip — not a "no driver" problem.

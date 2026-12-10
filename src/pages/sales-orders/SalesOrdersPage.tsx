@@ -7,6 +7,7 @@ import { Download, Plus } from 'lucide-react'
 import { fetchAllSalesOrdersForExport, useSalesOrdersQuery } from '@/features/sales-orders/sales-orders.api'
 import { dispatchHoldText, useNow } from '@/features/sales-orders/delivery-batching'
 import { DeliveryChips } from '@/features/sales-orders/DeliveryChips'
+import { driverStatusText } from '@/features/sales-orders/driver-status'
 import { BranchSelector, CurrencyText } from '@/components/inventory/selectors'
 import { DataTable, EmptyState, ErrorState, FilterBar, LoadingState, PageHeader, PaginationControls, SearchInput, StatusBadge } from '@/components/common'
 import { Button, OptionSelect } from '@/components/ui'
@@ -146,10 +147,16 @@ export function SalesOrdersPage() {
               header: 'Status',
               render: (order) => {
                 const hold = dispatchHoldText(order, now)
+                const driver = driverStatusText(order)
                 return (
                   <div className="flex flex-col items-start gap-1">
                     <StatusBadge value={order.status} />
                     {hold ? <span className="max-w-[16rem] text-xs leading-5 text-slate-500">{hold}</span> : null}
+                    {driver ? (
+                      <span className={`max-w-[16rem] text-xs leading-5 ${driver.tone === 'waiting' ? 'text-amber-700' : 'text-slate-500'}`}>
+                        {driver.text}
+                      </span>
+                    ) : null}
                   </div>
                 )
               },

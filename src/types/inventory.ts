@@ -158,6 +158,9 @@ export interface SalesOrder {
    */
   assignedDriverId?: Nullable<string>
   assignedDriver?: Nullable<DriverSummary>
+  /** When the assigned driver accepted the offer; null = no driver, or still waiting for a yes. */
+  driverAcceptedAt?: Nullable<string>
+  arrivedForPickupAt?: Nullable<string>
   /**
    * Delivery batching (backend 279ea8f). Optional: an older backend sends none of them.
    *  - checkoutGroupId / combinedDelivery: the customer ordered from this shop AND another shop in
