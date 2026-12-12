@@ -48,10 +48,6 @@ function resolveNotificationLink(notification: NotificationLog): string | null {
     return null
   }
 
-  if (typeof data.productRequestId === 'string') {
-    return `/product-requests/${data.productRequestId}`
-  }
-
   const salesOrderId = data.salesOrderId
   if (typeof salesOrderId === 'string' && salesOrderId.length > 0) {
     return `/sales-orders/${salesOrderId}`

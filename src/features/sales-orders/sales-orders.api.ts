@@ -253,6 +253,21 @@ export interface ProposePartialPayload {
 // "Some items unavailable": `POST /api/sales-orders/:id/propose-partial` (MANAGER_ROLES, PENDING
 // only, at least one line must stay above 0). The order stays PENDING while the customer decides;
 // the backend confirms/cancels it on their answer and pushes the shop. No stock moves here.
+export function usePricePhotoItemsMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async ({ id, lines }: { id: string; lines: Array<{ lineId: string; unitPrice: number | null }> }) =>
+      unwrapResponse<SalesOrder>(api.post(`/sales-orders/${id}/photo-items/price`, { lines })),
+    onSettled: async (_data, _error, variables) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['sales-orders'] }),
+        queryClient.invalidateQueries({ queryKey: salesOrdersKeys.detail(variables.id) }),
+      ])
+    },
+  })
+}
+
 export function useProposePartialSalesOrderMutation() {
   const queryClient = useQueryClient()
 

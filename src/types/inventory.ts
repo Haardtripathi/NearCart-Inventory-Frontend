@@ -132,7 +132,18 @@ export interface SalesOrderItem {
   lineTotal?: string
 }
 
+export interface PhotoItemLine {
+  lineId: string
+  note: string | null
+  quantity: number
+  photos: string[]
+  unitPrice: number | null
+  status: 'WAITING' | 'PRICED' | 'UNAVAILABLE' | 'ACCEPTED' | 'DECLINED'
+}
+
 export interface SalesOrder {
+  /** Items the customer added by photo; the shop prices them before confirming. */
+  photoItems?: { state: 'AWAITING_SHOP' | 'AWAITING_CUSTOMER' | 'ANSWERED'; lines: PhotoItemLine[] } | null
   id: string
   branchId: string
   customerId?: Nullable<string>

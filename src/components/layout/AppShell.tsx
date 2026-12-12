@@ -113,7 +113,6 @@ const navigationSections: NavigationSection[] = [
       { to: '/inventory/balances', label: 'Inventory Balances', translationKey: 'inventoryBalances', icon: Warehouse, visibilityKey: 'inventory' },
       { to: '/inventory/ledger', label: 'Inventory Ledger', translationKey: 'inventoryLedger', icon: FileText, visibilityKey: 'inventory' },
       { to: '/purchases', label: 'Purchases', translationKey: 'purchases', icon: ShoppingBag, visibilityKey: 'purchases' },
-      { to: '/product-requests', label: 'Product requests', icon: FileText },
       { to: '/sales-orders', label: 'Sales Orders', translationKey: 'salesOrders', icon: ShoppingCart, visibilityKey: 'salesOrders' },
       { to: '/stock-transfers', label: 'Stock Transfers', translationKey: 'stockTransfers', icon: ArrowRightLeft, visibilityKey: 'stockTransfers' },
       { to: '/branches', label: 'Branches', translationKey: 'branches', icon: Store, visibilityKey: 'branches' },
@@ -260,11 +259,6 @@ const routeMeta: RouteMeta[] = [
     match: /^\/purchases/,
     titleDefault: 'Purchases',
     descriptionDefault: 'Manage procurement receipts and stock intake workflows.',
-  },
-  {
-    match: /^\/product-requests/,
-    titleDefault: 'Product requests',
-    descriptionDefault: 'Review customer photos and reply to item enquiries.',
   },
   {
     match: /^\/sales-orders\/new/,

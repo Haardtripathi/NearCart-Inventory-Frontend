@@ -15,6 +15,7 @@ import {
   useSalesOrderQuery,
 } from '@/features/sales-orders/sales-orders.api'
 import { useOwnDriverPickerQuery, useVerifiedDriversQuery } from '@/features/drivers/drivers.api'
+import { PhotoItemsPanel } from '@/features/sales-orders/PhotoItems'
 import { PartialFulfilmentDialog, PartialFulfilmentSummary } from '@/features/sales-orders/PartialFulfilment'
 import { COMBINED_DELIVERY_NOTE, dispatchHoldText, useNow } from '@/features/sales-orders/delivery-batching'
 import { DeliveryChips } from '@/features/sales-orders/DeliveryChips'
@@ -76,6 +77,8 @@ export function SalesOrderDetailPage() {
   // A revised order is out with the customer: the backend refuses Confirm until they answer.
   const partialState = order.partialFulfilment?.state ?? null
   const awaitingCustomer = order.status === 'PENDING' && partialState === 'AWAITING_CUSTOMER'
+  // Photo items must be priced and answered before the order can be confirmed or revised.
+  const photoItemsOpen = Boolean(order.photoItems) && order.photoItems?.state !== 'ANSWERED'
 
   return (
     <div className="animate-fade-in-up space-y-6">
@@ -86,7 +89,7 @@ export function SalesOrderDetailPage() {
           <div className="flex flex-wrap gap-2">
             {permissions.canManageSalesOrderLifecycle && (order.status === 'DRAFT' || order.status === 'PENDING') ? (
               <>
-                {awaitingCustomer ? null : (
+                {awaitingCustomer || photoItemsOpen ? null : (
                 <Button loading={confirmMutation.isPending} loadingText="Confirming..." onClick={async () => {
                   try {
                     await confirmMutation.mutateAsync(order.id)
@@ -108,7 +111,7 @@ export function SalesOrderDetailPage() {
               </>
             ) : null}
             {/* Only a NearCart customer can answer a revised order — a counter sale has nobody to ask. */}
-            {permissions.canManageSalesOrderLifecycle && order.source === 'APP' && order.status === 'PENDING' && !partialState ? (
+            {permissions.canManageSalesOrderLifecycle && order.source === 'APP' && order.status === 'PENDING' && !partialState && !photoItemsOpen && order.items.length > 0 ? (
               <Button variant="outline" onClick={() => setPartialOpen(true)}>
                 Some items unavailable
               </Button>
@@ -164,6 +167,7 @@ export function SalesOrderDetailPage() {
           </div>
         }
       />
+      <PhotoItemsPanel key={order.id} order={order} canPrice={permissions.canManageSalesOrderLifecycle} />
       <SectionCard title="Order summary" description="Customer, branch, payment, and totals.">
         <DetailGrid>
           <DetailItem label="Status" value={<StatusBadge value={order.status} />} />
@@ -318,7 +322,7 @@ export function SalesOrderDetailPage() {
               { key: 'lineTotal', header: 'Line total', render: (item) => <CurrencyText value={item.lineTotal} /> },
             ]}
             items={order.items}
-            empty={<EmptyState title="No order items" />}
+            empty={<EmptyState title={order.photoItems ? 'Only photo items on this order' : 'No order items'} />}
             rowKey={(item, index) => item.id ?? index}
           />
         </div>
