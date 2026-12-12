@@ -21,6 +21,7 @@ const MAX_BADGE_COUNT = 9
  * about must still render, just with a generic bell icon, not break or show a blank line.
  */
 const NOTIFICATION_ICON_BY_TYPE: Record<string, { icon: LucideIcon; className: string }> = {
+  PRODUCT_REQUEST: { icon: PackageSearch, className: 'bg-blue-50 text-blue-600' },
   NEW_ORDER: { icon: ShoppingCart, className: 'bg-blue-50 text-blue-600' },
   LOW_STOCK: { icon: PackageSearch, className: 'bg-amber-50 text-amber-600' },
   ORDER_AUTOASSIGN_FAILED: { icon: TriangleAlert, className: 'bg-rose-50 text-rose-600' },
@@ -45,6 +46,10 @@ function resolveNotificationLink(notification: NotificationLog): string | null {
   const data = notification.data
   if (!data) {
     return null
+  }
+
+  if (typeof data.productRequestId === 'string') {
+    return `/product-requests/${data.productRequestId}`
   }
 
   const salesOrderId = data.salesOrderId
