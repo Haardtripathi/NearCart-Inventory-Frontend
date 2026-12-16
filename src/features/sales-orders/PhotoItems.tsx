@@ -56,7 +56,7 @@ export function PhotoItemsPanel({ order, canPrice }: { order: SalesOrder; canPri
   }
 
   return (
-    <SectionCard title="Photo items" description="The customer added these by photo. Set a price for each, or mark it unavailable.">
+    <SectionCard title="Photo items" description={photoItems.state === 'AWAITING_SHOP' ? 'The customer added these by photo. Set a price for each, or mark it unavailable.' : 'Added by the customer as photos.'}>
       {photoItems.state === 'AWAITING_CUSTOMER' ? (
         <InlineNotice className="mb-4" tone="warning">
           Prices sent. You can confirm the order once the customer answers.
