@@ -136,7 +136,9 @@ export function PartialFulfilmentDialog({
 
   const anyInvalid = lines.some((line) => line.invalid)
   const changed = lines.filter((line) => !line.invalid && line.value < line.ordered).length
-  const everythingDropped = lines.length > 0 && lines.every((line) => !line.invalid && line.value <= 0)
+  // Photo items the customer already accepted still make an order on their own.
+  const hasAcceptedPhotoItems = order.photoItems?.lines.some((line) => line.status === 'ACCEPTED') ?? false
+  const everythingDropped = !hasAcceptedPhotoItems && lines.length > 0 && lines.every((line) => !line.invalid && line.value <= 0)
   const missingIds = lines.some((line) => !line.id)
   const blocked = lines.length === 0 || anyInvalid || changed === 0 || everythingDropped || missingIds
 
