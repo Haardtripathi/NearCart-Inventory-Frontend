@@ -391,8 +391,8 @@ export function BranchesPage() {
             await deleteBranchMutation.mutateAsync(deletingBranch.id)
             toast.success(t('branches:archived'))
             setDeletingBranch(null)
-          } catch {
-            toast.error(t('branches:archiveFailed'))
+          } catch (error) {
+            toast.error(parseApiError(error).message || t('branches:archiveFailed'))
           }
         }}
       />
