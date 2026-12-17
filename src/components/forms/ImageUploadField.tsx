@@ -104,7 +104,7 @@ export function ImageUploadField({
           </div>
           <p className="text-sm font-semibold text-slate-700">{t('noImageSelected')}</p>
           <p className="mt-1 max-w-xs text-xs leading-5 text-slate-500">
-            Upload or capture an image. The storage URL stays hidden from the form.
+            A clear photo helps customers choose.
           </p>
         </div>
       )}

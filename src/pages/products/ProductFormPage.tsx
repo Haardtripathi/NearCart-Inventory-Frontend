@@ -18,13 +18,16 @@ import {
 } from '@/features/products/products.api'
 import { CheckboxField, ControlledSelect, DirtyStatePrompt, FormField, KeyValueEditor, TranslationFields } from '@/components/forms'
 import { ImageUploadField } from '@/components/forms/ImageUploadField'
-import { BrandSelector } from '@/components/inventory/selectors'
+import { BranchSelector, BrandSelector } from '@/components/inventory/selectors'
+import { useBranchesQuery } from '@/features/branches/branches.api'
+import { useCreateAdjustmentMutation } from '@/features/inventory/inventory.api'
 import { useCategoryOptions } from '@/features/categories/categories.api'
 import { DisclosurePanel, ErrorState, LoadingState, PageHeader, SectionCard } from '@/components/common'
-import { Button, Input, Tabs, TabsContent, TabsList, TabsTrigger, Textarea } from '@/components/ui'
+import { Button, Input, Textarea } from '@/components/ui'
 import { IndustryDialog } from '@/components/platform/IndustryDialog'
 import { useActiveOrganizationContext } from '@/hooks/useActiveOrganizationContext'
 import { usePermissions } from '@/hooks/usePermissions'
+import { useOrgStore } from '@/store/org.store'
 import { getDisplayName, parseApiError } from '@/lib/utils'
 import { PRODUCT_STATUSES, PRODUCT_TYPES, TRACK_METHODS, type TranslationInput, type VariantTranslationInput } from '@/types/common'
 import type { ProductVariantPayload } from '@/types/product'
@@ -68,6 +71,13 @@ const productSchema = z.object({
   tags: z.string().trim().optional(),
   translations: z.array(z.custom<TranslationInput>()).default([]),
   variants: z.array(variantSchema).min(1),
+}).superRefine((product, context) => {
+  // The price starts at 0, and a ₹0 product would really be sold for nothing.
+  if (product.productType === 'RAW_MATERIAL') return
+  product.variants.forEach((variant, index) => {
+    if (variant.sellingPrice > 0) return
+    context.addIssue({ code: 'custom', path: ['variants', index, 'sellingPrice'], message: 'Enter the selling price' })
+  })
 })
 
 type ProductFormValues = z.input<typeof productSchema>
@@ -80,6 +90,7 @@ function VariantEditor({
   productName,
   canRemove,
   isEdit,
+  simple,
   onAddUnit,
 }: {
   control: Control<ProductFormValues>
@@ -89,6 +100,8 @@ function VariantEditor({
   productName: string
   canRemove: boolean
   isEdit: boolean
+  /** The product's only variant: just price and pack, no variant controls. */
+  simple: boolean
   onAddUnit?: () => void
 }) {
   const { t } = useTranslation(['products', 'common', 'units'])
@@ -112,19 +125,18 @@ function VariantEditor({
 
   return (
     <div className="space-y-4 rounded-md border border-slate-200 bg-slate-50/80 p-4">
-      <div className="flex items-center justify-between gap-3">
-        <div>
+      {simple ? null : (
+        <div className="flex items-center justify-between gap-3">
           <p className="text-sm font-semibold text-slate-900">{t('variantLabel', { index: index + 1 })}</p>
-          <p className="text-xs text-slate-500">Keep the pricing essentials visible and tuck barcode or stock rules away until needed.</p>
+          <Button type="button" variant="ghost" onClick={onRemove} disabled={!canRemove}>
+            <Trash2 className="h-4 w-4" />
+          </Button>
         </div>
-        <Button type="button" variant="ghost" onClick={onRemove} disabled={!canRemove}>
-          <Trash2 className="h-4 w-4" />
-        </Button>
-      </div>
+      )}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Controller control={control} name={`variants.${index}.name`} render={({ field }) => (
-          <FormField label={t('nameOptional')}>
-            <Input {...field} />
+          <FormField label={t('packSize')} description={t('packSizeHint')}>
+            <Input placeholder={t('packSizePlaceholder')} {...field} />
           </FormField>
         )} />
         <Controller control={control} name={`variants.${index}.sku`} render={({ field, fieldState }) => (
@@ -160,45 +172,47 @@ function VariantEditor({
             <Input step="0.01" type="number" value={field.value == null ? '' : String(field.value)} onChange={field.onChange} onBlur={field.onBlur} name={field.name} ref={field.ref} />
           </FormField>
         )} />
+        <Controller control={control} name={`variants.${index}.mrp`} render={({ field }) => (
+          <FormField label={t('mrp')}>
+            <Input step="0.01" type="number" value={field.value == null ? '' : String(field.value)} onChange={field.onChange} onBlur={field.onBlur} name={field.name} ref={field.ref} />
+          </FormField>
+        )} />
       </div>
-      <div className="grid gap-3 md:grid-cols-2">
-        <Controller
-          control={control}
-          name={`variants.${index}.isDefault`}
-          render={({ field }) => (
-            <CheckboxField
-              checked={Boolean(field.value)}
-              label={t('defaultVariant')}
-              onCheckedChange={field.onChange}
-            />
-          )}
-        />
-        <Controller
-          control={control}
-          name={`variants.${index}.isActive`}
-          render={({ field }) => (
-            <CheckboxField
-              checked={Boolean(field.value)}
-              label={t('active', { ns: 'common' })}
-              onCheckedChange={field.onChange}
-            />
-          )}
-        />
-      </div>
+      {simple ? null : (
+        <div className="grid gap-3 md:grid-cols-2">
+          <Controller
+            control={control}
+            name={`variants.${index}.isDefault`}
+            render={({ field }) => (
+              <CheckboxField
+                checked={Boolean(field.value)}
+                label={t('defaultVariant')}
+                onCheckedChange={field.onChange}
+              />
+            )}
+          />
+          <Controller
+            control={control}
+            name={`variants.${index}.isActive`}
+            render={({ field }) => (
+              <CheckboxField
+                checked={Boolean(field.value)}
+                label={t('active', { ns: 'common' })}
+                onCheckedChange={field.onChange}
+              />
+            )}
+          />
+        </div>
+      )}
       <DisclosurePanel
-        title="More variant details"
-        description="Add barcode, stock thresholds, media, and attributes only when the item needs them."
-        defaultOpen={isEdit || index === 0}
+        title={t('moreDetails')}
+        description={t('moreDetailsDescription')}
+        defaultOpen={isEdit && !simple}
       >
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <Controller control={control} name={`variants.${index}.barcode`} render={({ field }) => (
             <FormField label={t('barcode')}>
               <Input {...field} />
-            </FormField>
-          )} />
-          <Controller control={control} name={`variants.${index}.mrp`} render={({ field }) => (
-            <FormField label={t('mrp')}>
-              <Input step="0.01" type="number" value={field.value == null ? '' : String(field.value)} onChange={field.onChange} onBlur={field.onBlur} name={field.name} ref={field.ref} />
             </FormField>
           )} />
           <Controller control={control} name={`variants.${index}.weight`} render={({ field }) => (
@@ -237,42 +251,44 @@ function VariantEditor({
           )}
         />
       </DisclosurePanel>
-      <div className="rounded-md border border-dashed border-slate-200 bg-white p-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1">
-            <p className="text-sm font-semibold text-slate-900">{t('variantLanguageOverrides')}</p>
-            <p className="text-xs leading-5 text-slate-500">{t('autoLanguageFallback')}</p>
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              if (variantTranslationsOpen) {
-                setShowTranslations(false)
-                setTranslationsDismissed(true)
-                return
-              }
+      {simple && !variantTranslationsOpen ? null : (
+        <div className="rounded-md border border-dashed border-slate-200 bg-white p-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              <p className="text-sm font-semibold text-slate-900">{t('variantLanguageOverrides')}</p>
+              <p className="text-xs leading-5 text-slate-500">{t('autoLanguageFallback')}</p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                if (variantTranslationsOpen) {
+                  setShowTranslations(false)
+                  setTranslationsDismissed(true)
+                  return
+                }
 
-              setShowTranslations(true)
-              setTranslationsDismissed(false)
-            }}
-          >
-            {variantTranslationsOpen ? t('hideLanguageOverrides') : t('showLanguageOverrides')}
-          </Button>
+                setShowTranslations(true)
+                setTranslationsDismissed(false)
+              }}
+            >
+              {variantTranslationsOpen ? t('hideLanguageOverrides') : t('showLanguageOverrides')}
+            </Button>
+          </div>
+          {variantTranslationsOpen ? (
+            <Controller
+              control={control}
+              name={`variants.${index}.translations`}
+              render={({ field }) => (
+                <FormField className="mt-4" label={t('languageOverrides')}>
+                  <TranslationFields value={field.value} onChange={field.onChange} withDescription={false} />
+                </FormField>
+              )}
+            />
+          ) : null}
         </div>
-        {variantTranslationsOpen ? (
-          <Controller
-            control={control}
-            name={`variants.${index}.translations`}
-            render={({ field }) => (
-              <FormField className="mt-4" label={t('languageOverrides')}>
-                <TranslationFields value={field.value} onChange={field.onChange} withDescription={false} />
-              </FormField>
-            )}
-          />
-        ) : null}
-      </div>
+      )}
     </div>
   )
 }
@@ -420,6 +436,21 @@ export function ProductFormPage() {
     control: form.control,
     name: 'productType',
   })
+  const trackInventory = useWatch({
+    control: form.control,
+    name: 'trackInventory',
+  })
+
+  // A new product starts at zero stock, which customers see as "Out of stock" — so ask here.
+  const createAdjustmentMutation = useCreateAdjustmentMutation()
+  const [openingStock, setOpeningStock] = useState('')
+  const [pickedBranchId, setPickedBranchId] = useState('')
+  const activeBranchId = useOrgStore((state) => state.activeBranchId)
+  const branchesQuery = useBranchesQuery({ page: 1, limit: 100 })
+  const branches = branchesQuery.data?.items ?? []
+  const openingBranchId = pickedBranchId || activeBranchId || branches[0]?.id || ''
+  const asksOpeningStock =
+    !isEdit && productType !== 'VARIABLE' && productType !== 'SERVICE' && Boolean(trackInventory) && permissions.canManageInventory
   const translationVisibilityKey = id ?? 'new'
   const hasProductTranslations = Boolean(watchedProductTranslations?.some((translation) => translation.name?.trim()))
   const productTranslationsOpen =
@@ -549,6 +580,24 @@ export function ProductFormPage() {
           defaultVariant: values.productType === 'VARIABLE' ? undefined : normalizedVariants[0],
           variants: values.productType === 'VARIABLE' ? normalizedVariants : undefined,
         })
+        const quantity = Number(openingStock)
+        const variantId = created.variants[0]?.id
+        if (asksOpeningStock && quantity > 0 && openingBranchId && variantId) {
+          try {
+            await createAdjustmentMutation.mutateAsync({
+              branchId: openingBranchId,
+              variantId,
+              quantity,
+              direction: 'IN',
+              note: 'Opening stock',
+            })
+          } catch (error) {
+            // The product itself is saved; sending the form again would create it twice.
+            toast.error(t('openingStockFailed', { reason: parseApiError(error).message }))
+            navigate(`/products/${created.id}`)
+            return
+          }
+        }
         toast.success(t('createdSuccess'))
         navigate(`/products/${created.id}`)
         return
@@ -685,8 +734,8 @@ export function ProductFormPage() {
           </FormField>
           <DisclosurePanel
             className="mt-5"
-            title="Inventory and publishing settings"
-            description="Optional rules, tags, and language overrides stay out of the way until you need them."
+            title={t('moreSettings')}
+            description={t('moreSettingsDescription')}
             defaultOpen={isEdit}
           >
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -827,46 +876,55 @@ export function ProductFormPage() {
         </SectionCard>
 
         <SectionCard
-          title={t('variantsTitle')}
-          description={productType === 'VARIABLE' ? t('variantsDescriptionVariable') : t('variantsDescriptionSimple')}
+          title={productType === 'VARIABLE' ? t('variantsTitle') : t('priceAndStock')}
+          description={productType === 'VARIABLE' ? t('variantsDescriptionVariable') : undefined}
           action={productType === 'VARIABLE' ? (
             <Button type="button" variant="outline" onClick={() => variantsFieldArray.append(createDefaultVariant())}>
               {t('addVariant')}
             </Button>
           ) : undefined}
         >
-          <Tabs defaultValue="list">
-            <TabsList>
-              <TabsTrigger value="list">{t('variantList')}</TabsTrigger>
-              <TabsTrigger value="guide">{t('guidance')}</TabsTrigger>
-            </TabsList>
-            <TabsContent value="list" className="space-y-4">
-              {(productType === 'VARIABLE' ? variantsFieldArray.fields : variantsFieldArray.fields.slice(0, 1)).map((field, index) => (
-                <VariantEditor
-                  key={field.id}
-                  control={form.control}
-                  index={index}
-                  units={units}
-                  productName={productName ?? ''}
-                  canRemove={variantsFieldArray.fields.length > 1}
-                  isEdit={isEdit}
-                  onAddUnit={() => navigate('/units')}
-                  onRemove={() => {
-                    const variantId = form.getValues(`variants.${index}.id`)
-                    if (variantId) {
-                      setRemovedVariantIds((current) => [...current, variantId])
-                    }
-                    variantsFieldArray.remove(index)
-                  }}
-                />
-              ))}
-            </TabsContent>
-            <TabsContent value="guide">
-              <div className="rounded-md border border-slate-200 bg-slate-50/80 p-4 text-sm text-slate-600">
-                {t('variantGuidanceDescription')}
+          <div className="space-y-4">
+            {(productType === 'VARIABLE' ? variantsFieldArray.fields : variantsFieldArray.fields.slice(0, 1)).map((field, index) => (
+              <VariantEditor
+                key={field.id}
+                control={form.control}
+                index={index}
+                units={units}
+                productName={productName ?? ''}
+                canRemove={variantsFieldArray.fields.length > 1}
+                isEdit={isEdit}
+                simple={productType !== 'VARIABLE' && variantsFieldArray.fields.length <= 1}
+                onAddUnit={() => navigate('/units')}
+                onRemove={() => {
+                  const variantId = form.getValues(`variants.${index}.id`)
+                  if (variantId) {
+                    setRemovedVariantIds((current) => [...current, variantId])
+                  }
+                  variantsFieldArray.remove(index)
+                }}
+              />
+            ))}
+            {asksOpeningStock ? (
+              <div className="grid gap-4 rounded-md border border-slate-200 bg-slate-50/80 p-4 sm:grid-cols-2 xl:grid-cols-4">
+                <FormField label={t('openingStock')} description={t('openingStockHint')}>
+                  <Input
+                    min="0"
+                    step="0.001"
+                    type="number"
+                    placeholder="0"
+                    value={openingStock}
+                    onChange={(event) => setOpeningStock(event.target.value)}
+                  />
+                </FormField>
+                {branches.length > 1 ? (
+                  <FormField label={t('openingStockBranch')}>
+                    <BranchSelector value={openingBranchId} onChange={setPickedBranchId} />
+                  </FormField>
+                ) : null}
               </div>
-            </TabsContent>
-          </Tabs>
+            ) : null}
+          </div>
         </SectionCard>
 
         <div className="sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-10 flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-[0_14px_32px_rgba(15,23,42,0.08)] backdrop-blur sm:static sm:flex-row sm:justify-end sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none">
@@ -875,7 +933,7 @@ export function ProductFormPage() {
           </Button>
           <Button
             type="submit"
-            loading={createProductMutation.isPending || updateProductMutation.isPending}
+            loading={createProductMutation.isPending || createAdjustmentMutation.isPending || updateProductMutation.isPending}
             loadingText={isEdit ? 'Saving changes...' : 'Creating product...'}
           >
             {isEdit ? t('saveChanges') : t('createProduct')}
