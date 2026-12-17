@@ -214,7 +214,7 @@ export function PurchaseCreatePage() {
         title="Create purchase"
         description="Draft a purchase receipt, then optionally post it immediately to update stock."
       />
-      <SectionCard title="Purchase details" description="Receipt and supplier metadata.">
+      <SectionCard title="Purchase details" description="Where and from whom you bought.">
         <form className="space-y-4" onSubmit={onSubmit}>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <FormField label="Branch" error={form.formState.errors.branchId?.message}>

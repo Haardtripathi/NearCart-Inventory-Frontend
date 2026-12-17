@@ -98,7 +98,7 @@ export function SalesOrdersPage() {
           </div>
         }
       />
-      <FilterBar className="grid grid-cols-2 gap-3 [&>*:first-child]:col-span-2 md:[&>*:first-child]:col-span-1 xl:grid-cols-4">
+      <FilterBar className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <SearchInput value={search} onChange={(event) => {
           setPage(1)
           setSearch(event.target.value)

@@ -6,7 +6,7 @@ import { toast } from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
 import { Lock } from 'lucide-react'
 
-import { DetailGrid, DetailItem, ErrorState, InlineNotice, LoadingState, PageHeader, SectionCard } from '@/components/common'
+import { DetailGrid, DetailItem, ErrorState, LoadingState, PageHeader, SectionCard } from '@/components/common'
 import { LanguageSwitcher } from '@/components/language/LanguageSwitcher'
 import { CheckboxField, FormField } from '@/components/forms'
 import { Badge, Button, Input } from '@/components/ui'
@@ -150,10 +150,6 @@ export function SettingsPage() {
           <div className="max-w-xs">
             <LanguageSwitcher />
           </div>
-          <InlineNotice className="mt-4" tone="success">
-            {t('backendPreferredLanguage')}:{' '}
-            <span className="font-semibold text-slate-900">{normalizeBackendLanguage(user?.preferredLanguage)}</span>
-          </InlineNotice>
         </SectionCard>
 
         <SectionCard title={t('passwordTitle')} description={t('passwordDescription')}>
@@ -175,31 +171,36 @@ export function SettingsPage() {
           </form>
         </SectionCard>
 
-        <SectionCard title={t('organizationLanguages')} description={t('organizationLanguagesDescription')}>
-          <DetailGrid className="xl:grid-cols-2">
-            <DetailItem label={t('activeOrganization')} value={activeMembership?.organization.name ?? '—'} />
-            <DetailItem
-              label={t('resolvedLanguage')}
-              value={localizationQuery.data?.resolvedLanguage ? normalizeBackendLanguage(localizationQuery.data.resolvedLanguage) : '—'}
-            />
-            <DetailItem
-              label={t('organizationDefaultLanguage')}
-              value={localizationQuery.data?.orgDefaultLanguage ? normalizeBackendLanguage(localizationQuery.data.orgDefaultLanguage) : '—'}
-            />
-            <DetailItem
-              label={t('requestedLanguage')}
-              value={localizationQuery.data?.requestedLanguage ? normalizeBackendLanguage(localizationQuery.data.requestedLanguage) : '—'}
-            />
-          </DetailGrid>
-        </SectionCard>
+        {/* Setup diagnostics: no use to a shop. */}
+        {user?.platformRole === 'SUPER_ADMIN' ? (
+          <>
+            <SectionCard title={t('organizationLanguages')} description={t('organizationLanguagesDescription')}>
+              <DetailGrid className="xl:grid-cols-2">
+                <DetailItem label={t('activeOrganization')} value={activeMembership?.organization.name ?? '—'} />
+                <DetailItem
+                  label={t('resolvedLanguage')}
+                  value={localizationQuery.data?.resolvedLanguage ? normalizeBackendLanguage(localizationQuery.data.resolvedLanguage) : '—'}
+                />
+                <DetailItem
+                  label={t('organizationDefaultLanguage')}
+                  value={localizationQuery.data?.orgDefaultLanguage ? normalizeBackendLanguage(localizationQuery.data.orgDefaultLanguage) : '—'}
+                />
+                <DetailItem
+                  label={t('requestedLanguage')}
+                  value={localizationQuery.data?.requestedLanguage ? normalizeBackendLanguage(localizationQuery.data.requestedLanguage) : '—'}
+                />
+              </DetailGrid>
+            </SectionCard>
 
-        <SectionCard title={t('backendInfo')} description={t('backendInfoDescription')}>
-          <DetailGrid className="xl:grid-cols-2">
-            <DetailItem label={t('apiBaseUrl')} value={import.meta.env.VITE_API_BASE_URL || '—'} className="xl:col-span-2" />
-            <DetailItem label={t('healthStatus')} value={healthQuery.data?.status ?? 'Unavailable'} />
-            <DetailItem label={t('healthTimestamp')} value={formatDateTime(healthQuery.data?.timestamp)} />
-          </DetailGrid>
-        </SectionCard>
+            <SectionCard title={t('backendInfo')} description={t('backendInfoDescription')}>
+              <DetailGrid className="xl:grid-cols-2">
+                <DetailItem label={t('apiBaseUrl')} value={import.meta.env.VITE_API_BASE_URL || '—'} className="xl:col-span-2" />
+                <DetailItem label={t('healthStatus')} value={healthQuery.data?.status ?? 'Unavailable'} />
+                <DetailItem label={t('healthTimestamp')} value={formatDateTime(healthQuery.data?.timestamp)} />
+              </DetailGrid>
+            </SectionCard>
+          </>
+        ) : null}
 
         <SidebarPagesSection />
       </div>

@@ -51,7 +51,7 @@ export function DashboardPage() {
   }
 
   if (dashboardQuery.isError || !dashboardQuery.data) {
-    return <ErrorState description="The dashboard could not be loaded from the available backend endpoints." onRetry={() => void dashboardQuery.refetch()} />
+    return <ErrorState description="The dashboard could not be loaded right now." onRetry={() => void dashboardQuery.refetch()} />
   }
 
   const dashboard = dashboardQuery.data

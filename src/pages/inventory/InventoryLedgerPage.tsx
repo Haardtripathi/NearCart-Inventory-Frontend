@@ -54,7 +54,7 @@ export function InventoryLedgerPage() {
     <div className="animate-fade-in-up space-y-6">
       <PageHeader
         title="Inventory ledger"
-        description="Review immutable stock movement history and trace operational references."
+        description="Every change to your stock, newest first."
       />
       {hasActiveFilters ? (
         <InlineNotice className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

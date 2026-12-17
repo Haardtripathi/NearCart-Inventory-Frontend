@@ -15,12 +15,14 @@ export function BranchSelector({
   value,
   onChange,
   includeAll = false,
+  allLabel,
   addActionLabel,
   onAddAction,
 }: {
   value?: string
   onChange: (value: string) => void
   includeAll?: boolean
+  allLabel?: string
   addActionLabel?: string
   onAddAction?: () => void
 }) {
@@ -32,7 +34,7 @@ export function BranchSelector({
       value={value ?? ''}
       onValueChange={onChange}
       placeholder={t('selectBranch')}
-      emptyLabel={includeAll ? t('allBranches') : undefined}
+      emptyLabel={includeAll ? (allLabel ?? t('allBranches')) : undefined}
       addActionLabel={addActionLabel}
       onAddAction={onAddAction}
       options={(data?.items ?? []).map((branch) => ({

@@ -38,7 +38,7 @@ export function StockTransfersPage() {
     <div className="animate-fade-in-up space-y-6">
       <PageHeader
         title="Stock transfers"
-        description="Move stock between branches using draft, approve, and cancel workflows."
+        description="Move stock from one branch to another."
         actions={
           permissions.canManageTransfers ? (
             <Button asChild>
@@ -55,11 +55,11 @@ export function StockTransfersPage() {
           setPage(1)
           setSearch(event.target.value)
         }} placeholder={t('searchTransfersPlaceholder')} />
-        <BranchSelector includeAll value={fromBranchId} onChange={(value) => {
+        <BranchSelector includeAll allLabel="From: any" value={fromBranchId} onChange={(value) => {
           setPage(1)
           setFromBranchId(value)
         }} />
-        <BranchSelector includeAll value={toBranchId} onChange={(value) => {
+        <BranchSelector includeAll allLabel="To: any" value={toBranchId} onChange={(value) => {
           setPage(1)
           setToBranchId(value)
         }} />

@@ -264,6 +264,7 @@ export const hi = {
     stockAdjustment: 'स्टॉक एडजस्टमेंट',
     purchases: 'खरीद',
     salesOrders: 'सेल्स ऑर्डर',
+    ordersShort: 'ऑर्डर',
     stockTransfers: 'स्टॉक ट्रांसफर',
     masterCatalog: 'मास्टर कैटलॉग',
     branches: 'शाखाएँ',

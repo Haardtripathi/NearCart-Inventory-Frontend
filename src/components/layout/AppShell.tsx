@@ -639,7 +639,7 @@ export function AppShell() {
         { to: '/dashboard', icon: LayoutDashboard, label: t('dashboard', { ns: 'common' }) },
         { to: '/products', icon: Boxes, label: t('products', { ns: 'common' }) },
         { to: '/inventory/balances', icon: Warehouse, label: t('inventory', { ns: 'common' }) },
-        { to: '/sales-orders', icon: ShoppingCart, label: t('salesOrders', { ns: 'navigation', defaultValue: 'Orders' }) },
+        { to: '/sales-orders', icon: ShoppingCart, label: t('ordersShort', { ns: 'navigation' }) },
       ].filter((item) => {
         const navigationItem = navigationSections.flatMap((section) => section.items).find((entry) => entry.to === item.to)
         return navigationItem
@@ -768,7 +768,7 @@ export function AppShell() {
               <div className="space-y-3 px-4 py-3 lg:hidden">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-primary">NearCart</p>
+                    <p className="truncate text-xs font-semibold text-primary">{activeMembership?.organization.name ?? 'NearCart'}</p>
                     <p className="truncate text-lg font-semibold text-slate-900">{activePageTitle}</p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
@@ -790,7 +790,8 @@ export function AppShell() {
                   </div>
                 </div>
 
-                {organizationOptions.length ? (
+                {/* Nothing to choose with one shop: its name is in the line above the title. */}
+                {organizationOptions.length === 1 ? null : organizationOptions.length ? (
                   <OptionSelect
                     value={activeOrganizationId ?? ''}
                     onValueChange={(value) => setActiveOrganizationId(value || null)}
@@ -806,19 +807,6 @@ export function AppShell() {
                     </Link>
                   </Button>
                 )}
-
-                <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/80 px-3 py-2.5">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-slate-900">{user?.fullName ?? t('account', { ns: 'common' })}</p>
-                    <p className="truncate text-xs font-medium text-slate-500">
-                      {user?.platformRole ?? activeMembership?.role ?? t('platformUser', { ns: 'common' })}
-                    </p>
-                  </div>
-                  <Button className="shrink-0 rounded-full" size="sm" variant="ghost" onClick={() => setMobileNavOpen(true)}>
-                    <Menu className="h-4 w-4" />
-                    Menu
-                  </Button>
-                </div>
               </div>
             </header>
           </Sheet>

@@ -75,7 +75,7 @@ export function ProductsPage() {
         }
       />
 
-      <FilterBar className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <FilterBar className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
         <SearchInput value={search} onChange={(event) => {
           setPage(1)
           setSearch(event.target.value)

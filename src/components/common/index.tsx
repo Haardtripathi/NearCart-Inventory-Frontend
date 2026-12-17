@@ -522,7 +522,14 @@ export function SearchInput({
 export function FilterBar({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div className="rounded-md border border-slate-200 bg-white p-3.5 shadow-[0_3px_12px_rgba(15,23,42,0.04)]">
-      <div className={cn('grid gap-3 [&>*]:min-w-0 [&>*]:w-full md:[&>*]:w-auto', className)}>
+      {/* On a phone: search on its own line, the rest two per line, so the list itself is visible. */}
+      <div
+        className={cn(
+          'grid gap-3 [&>*]:min-w-0 [&>*]:w-full md:[&>*]:w-auto',
+          'max-md:grid-cols-2 max-md:[&>*:first-child]:col-span-2 max-md:[&>*:last-child:nth-child(even)]:col-span-2',
+          className,
+        )}
+      >
         {children}
       </div>
     </div>

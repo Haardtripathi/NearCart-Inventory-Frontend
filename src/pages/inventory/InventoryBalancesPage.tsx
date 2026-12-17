@@ -84,7 +84,6 @@ export function InventoryBalancesPage() {
           checked={lowStockOnly}
           className="h-full"
           label={t('lowStockOnly', { ns: 'inventory' })}
-          description={t('lowStockOnlyDescription', { ns: 'inventory' })}
           onCheckedChange={(checked) => {
             setPage(1)
             setLowStockOnly(checked)
