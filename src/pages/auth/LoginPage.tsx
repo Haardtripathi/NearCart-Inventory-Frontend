@@ -42,11 +42,9 @@ export function LoginPage() {
     },
   })
 
-  // Set only when login() 403s specifically because the account isn't verified yet (see
-  // backend auth.service.ts's login() — that's the only 403 it throws, so the status code alone
-  // is a reliable signal). The backend's error message points people at a raw API path
-  // ("Request a new code via /auth/send-otp") that no UI ever called — this inline panel is the
-  // small, targeted fix: let the user actually request + enter that code without leaving login.
+  // Set only when login() 403s because the account isn't verified yet. It also 403s for someone
+  // whose shop access was removed, so the message is checked as well as the status — otherwise
+  // they were asked for an email code that could never let them in.
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null)
   const [otpCode, setOtpCode] = useState('')
 
@@ -101,7 +99,7 @@ export function LoginPage() {
     } catch (error) {
       const { message, statusCode } = parseApiError(error)
 
-      if (statusCode === 403) {
+      if (statusCode === 403 && message?.toLowerCase().includes('verify your email')) {
         setUnverifiedEmail(values.email)
         setOtpCode('')
         sendOtpMutation.mutate(
