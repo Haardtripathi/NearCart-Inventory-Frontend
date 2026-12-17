@@ -16,7 +16,7 @@ import { ImportMasterItemDialog } from '@/components/master-catalog/ImportMaster
 import { MasterCatalogCategoryDialog } from '@/components/master-catalog/MasterCatalogCategoryDialog'
 import { MasterCatalogItemDialog } from '@/components/master-catalog/MasterCatalogItemDialog'
 import { IndustryDialog } from '@/components/platform/IndustryDialog'
-import { DataTable, EmptyState, FilterBar, InlineNotice, LoadingState, PageHeader, PaginationControls, SearchInput, SectionCard, StatusBadge } from '@/components/common'
+import { DataTable, EmptyState, FilterBar, LoadingState, PageHeader, PaginationControls, SearchInput, SectionCard, StatusBadge } from '@/components/common'
 import { Badge, Button, OptionSelect, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui'
 import { getDisplayDescription, getDisplayName } from '@/lib/utils'
 import type { MasterCatalogCategory, MasterCatalogItem } from '@/types/masterCatalog'
@@ -81,7 +81,7 @@ export function MasterCatalogPage() {
   const fallbackIndustryId = useMemo(
     () => defaultIndustryId && industriesQuery.data?.some((industry) => industry.id === defaultIndustryId)
       ? defaultIndustryId
-      : industriesQuery.data?.[0]?.id ?? '',
+      : (industriesQuery.data?.find((industry) => industry.code.toLowerCase() === 'grocery') ?? industriesQuery.data?.[0])?.id ?? '',
     [defaultIndustryId, industriesQuery.data],
   )
   const selectedIndustryId =
@@ -137,10 +137,6 @@ export function MasterCatalogPage() {
         ]),
       ),
     [unitsQuery.data?.items],
-  )
-  const blockedImportCount = useMemo(
-    () => items.filter((item) => !item.importable && !item.alreadyImportedProductId).length,
-    [items],
   )
 
   if (industriesQuery.isLoading) {
@@ -280,15 +276,6 @@ export function MasterCatalogPage() {
         </Button>
       </FilterBar>
 
-      {blockedImportCount > 0 ? (
-        <InlineNotice className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" tone="warning">
-          <span>{t('importBlockedDescription')}</span>
-          <Button asChild size="sm" variant="outline">
-            <Link to="/organizations">{t('manageOrganizationIndustries')}</Link>
-          </Button>
-        </InlineNotice>
-      ) : null}
-
       <SectionCard
         title={t('browseTitle')}
         description={activeCategory ? t('showingCategory', { category: getDisplayName(activeCategory) }) : t('browseDescription')}
@@ -297,9 +284,6 @@ export function MasterCatalogPage() {
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <Badge tone="muted">{t('selectedIndustry')}: {selectedIndustryName}</Badge>
           <Badge tone="muted">{t('selectedCategory')}: {activeCategory ? getDisplayName(activeCategory) : t('allItems')}</Badge>
-          <Badge tone={blockedImportCount > 0 ? 'warning' : 'success'}>
-            {blockedImportCount > 0 ? t('requiresMatchingIndustry') : t('readyToImport')}
-          </Badge>
         </div>
 
         <div className="rows-animate-in">
@@ -375,13 +359,9 @@ export function MasterCatalogPage() {
                       <Button asChild size="sm">
                         <Link to={`/products/${item.alreadyImportedProductId}`}>{t('openImportedProduct')}</Link>
                       </Button>
-                    ) : permissions.canManageMasterImports && item.importable ? (
+                    ) : permissions.canManageMasterImports ? (
                       <Button size="sm" disabled={!item.isActive} onClick={() => setImportingItem(item)}>
                         {t('import')}
-                      </Button>
-                    ) : permissions.canManageMasterImports ? (
-                      <Button asChild size="sm" variant="outline">
-                        <Link to="/organizations">{t('manageOrganizationIndustries')}</Link>
                       </Button>
                     ) : null}
                   </div>

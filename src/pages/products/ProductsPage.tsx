@@ -11,7 +11,7 @@ import { useCategoryOptions } from '@/features/categories/categories.api'
 import { useDebounce } from '@/hooks/useDebounce'
 import { ConfirmDialog, DataTable, EmptyState, ErrorState, FilterBar, LoadingState, PageHeader, PaginationControls, SearchInput, StatusBadge } from '@/components/common'
 import { Button, OptionSelect } from '@/components/ui'
-import { getDisplayName, parseApiError } from '@/lib/utils'
+import { formatCurrency, getDisplayName, parseApiError } from '@/lib/utils'
 import { PRODUCT_STATUSES, type ProductStatus } from '@/types/common'
 
 export function ProductsPage() {
@@ -149,7 +149,18 @@ export function ProductsPage() {
             },
             { key: 'category', header: t('category', { ns: 'common' }), render: (product) => product.category ? getDisplayName(product.category) : '—' },
             { key: 'brand', header: t('brand'), render: (product) => product.brand ? getDisplayName(product.brand, product.brand.name) : '—' },
-            { key: 'type', header: t('type', { ns: 'common' }), render: (product) => t(`typeValues.${product.productType}`, { defaultValue: product.productType }) },
+            {
+              key: 'price',
+              header: t('sellingPrice'),
+              render: (product) => {
+                const prices = product.variants.map((variant) => Number(variant.sellingPrice)).filter((price) => price > 0)
+                if (!prices.length) {
+                  return <span className="text-xs font-semibold text-rose-700">{t('noPriceYet')}</span>
+                }
+                const lowest = Math.min(...prices)
+                return prices.some((price) => price !== lowest) ? t('priceFrom', { price: formatCurrency(lowest) }) : formatCurrency(lowest)
+              },
+            },
             { key: 'status', header: t('status', { ns: 'common' }), render: (product) => <StatusBadge value={t(`statusValues.${product.status}`, { defaultValue: product.status })} /> },
             { key: 'variants', header: t('variantsCount'), render: (product) => product.variants.length },
             {

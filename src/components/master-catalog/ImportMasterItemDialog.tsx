@@ -1,47 +1,44 @@
-import { useEffect } from 'react'
-import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form'
+import { useEffect, useState } from 'react'
+import { useFieldArray, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'react-hot-toast'
-import { useTranslation } from 'react-i18next'
-import { Trash2 } from 'lucide-react'
 
+import { BranchSelector } from '@/components/inventory/selectors'
+import { useBranchesQuery } from '@/features/branches/branches.api'
 import { useCategoryOptions } from '@/features/categories/categories.api'
 import { useImportMasterItemMutation } from '@/features/master-catalog/master-catalog.api'
+import { useCreateAdjustmentMutation } from '@/features/inventory/inventory.api'
 import { InlineNotice } from '@/components/common'
-import { CheckboxField, ControlledSelect, FormField } from '@/components/forms'
+import { ControlledSelect, FormField } from '@/components/forms'
 import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input } from '@/components/ui'
+import { api, unwrapResponse } from '@/lib/axios'
 import { parseApiError } from '@/lib/utils'
+import { useActiveOrganizationContext } from '@/hooks/useActiveOrganizationContext'
+import { useOrgStore } from '@/store/org.store'
 import type { MasterCatalogItem } from '@/types/masterCatalog'
+import type { Product } from '@/types/product'
 
 const importSchema = z
   .object({
-    categoryMode: z.enum(['AUTO_CREATE', 'USE_EXISTING']).default('AUTO_CREATE'),
     existingCategoryId: z.string().trim().optional(),
     allowDuplicate: z.boolean().default(false),
-    strictIndustryMatch: z.boolean().default(true),
-    forceImport: z.boolean().default(false),
-    namingOverride: z.string().trim().optional(),
-    defaultVariantTemplateId: z.string().trim().optional(),
-    variantPrices: z.array(z.object({
-      masterVariantTemplateId: z.string().trim().optional(),
-      sellingPrice: z.string().trim().optional(),
-      costPrice: z.string().trim().optional(),
-      mrp: z.string().trim().optional(),
+    name: z.string().trim().min(1, 'Enter the name'),
+    variants: z.array(z.object({
+      templateId: z.string(),
+      label: z.string(),
+      sellingPrice: z.string().trim(),
+      costPrice: z.string().trim(),
+      mrp: z.string().trim(),
+      stock: z.string().trim(),
     })).default([]),
   })
   .superRefine((value, ctx) => {
-    if (value.categoryMode === 'USE_EXISTING' && !value.existingCategoryId) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'Select an existing category to import into',
-        path: ['existingCategoryId'],
-      })
+    if (!value.variants.some((variant) => Number(variant.sellingPrice) > 0)) {
+      ctx.addIssue({ code: 'custom', message: 'Enter the selling price', path: ['variants', 0, 'sellingPrice'] })
     }
   })
-
-type ImportFormValues = z.infer<typeof importSchema>
 
 export function ImportMasterItemDialog({
   item,
@@ -52,71 +49,46 @@ export function ImportMasterItemDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
-  const { t } = useTranslation('masterCatalog')
   const navigate = useNavigate()
+  const { defaultIndustryId } = useActiveOrganizationContext()
   const importMutation = useImportMasterItemMutation()
+  const createAdjustmentMutation = useCreateAdjustmentMutation()
   const categoryOptions = useCategoryOptions()
+  const activeBranchId = useOrgStore((state) => state.activeBranchId)
+  const branches = useBranchesQuery({ page: 1, limit: 100 }).data?.items ?? []
+  const [pickedBranchId, setPickedBranchId] = useState('')
+  const branchId = pickedBranchId || activeBranchId || branches[0]?.id || ''
   const form = useForm({
     resolver: zodResolver(importSchema),
-    defaultValues: {
-      categoryMode: 'AUTO_CREATE',
-      existingCategoryId: '',
-      allowDuplicate: false,
-      strictIndustryMatch: true,
-      forceImport: false,
-      namingOverride: '',
-      defaultVariantTemplateId: '',
-      variantPrices: [],
-    },
+    defaultValues: { existingCategoryId: '', allowDuplicate: false, name: '', variants: [] },
   })
-  const variantFieldArray = useFieldArray({
-    control: form.control,
-    name: 'variantPrices',
-  })
-  const categoryMode = useWatch({
-    control: form.control,
-    name: 'categoryMode',
-  })
-  const allowDuplicate = Boolean(useWatch({
-    control: form.control,
-    name: 'allowDuplicate',
-  }))
-  const strictIndustryMatch = Boolean(useWatch({
-    control: form.control,
-    name: 'strictIndustryMatch',
-  }))
-  const forceImport = Boolean(useWatch({
-    control: form.control,
-    name: 'forceImport',
-  }))
+  const { fields } = useFieldArray({ control: form.control, name: 'variants' })
   const hasIndustryMismatch = Boolean(item && !item.importable && !item.alreadyImportedProductId)
 
-  // Depending on `item` alone meant reopening the dialog for the same item (e.g. Cancel, then
-  // Import again) kept whatever the user had typed last time instead of starting fresh from the
-  // item's current defaults. Reset whenever the dialog transitions to open.
+  // Start fresh from the item's own values every time the dialog opens.
   useEffect(() => {
     if (!open || !item) {
       return
     }
 
-    const currentDefaultTemplateId = item.variantTemplates.find((variant) => variant.isDefault)?.id ?? ''
+    const templates = item.variantTemplates.map((variant) => ({
+      templateId: variant.id,
+      label: variant.displayName ?? variant.name ?? '',
+      sellingPrice: String(variant.defaultSellingPrice ?? ''),
+      costPrice: String(variant.defaultCostPrice ?? ''),
+      mrp: String(variant.defaultMrp ?? ''),
+      stock: '',
+    }))
 
     form.reset({
-      categoryMode: 'AUTO_CREATE',
       existingCategoryId: '',
-      allowDuplicate: false,
-      strictIndustryMatch: !hasIndustryMismatch,
-      forceImport: false,
-      namingOverride: item.canonicalName,
-      defaultVariantTemplateId: currentDefaultTemplateId,
-      variantPrices: item.variantTemplates.map((variant) => ({
-        masterVariantTemplateId: variant.id,
-        sellingPrice: variant.defaultSellingPrice ?? '',
-        costPrice: variant.defaultCostPrice ?? '',
-        mrp: variant.defaultMrp ?? '',
-      })),
+      allowDuplicate: Boolean(item.alreadyImportedProductId),
+      name: item.canonicalName,
+      variants: templates.length
+        ? templates
+        : [{ templateId: '', label: '', sellingPrice: '', costPrice: '', mrp: '', stock: '' }],
     })
-  }, [form, hasIndustryMismatch, item, open])
+  }, [form, item, open])
 
   const onSubmit = form.handleSubmit(async (values) => {
     if (!item) {
@@ -127,16 +99,14 @@ export function ImportMasterItemDialog({
       const result = await importMutation.mutateAsync({
         id: item.id,
         payload: {
-          categoryMode: values.categoryMode,
-          existingCategoryId: values.categoryMode === 'USE_EXISTING' ? values.existingCategoryId || undefined : undefined,
+          categoryMode: values.existingCategoryId ? 'USE_EXISTING' : 'AUTO_CREATE',
+          existingCategoryId: values.existingCategoryId || undefined,
           allowDuplicate: values.allowDuplicate,
-          strictIndustryMatch: values.strictIndustryMatch,
-          forceImport: values.forceImport,
-          namingOverrides: values.namingOverride ? { canonicalName: values.namingOverride } : undefined,
-          defaultVariantTemplateId: values.defaultVariantTemplateId || undefined,
+          strictIndustryMatch: !hasIndustryMismatch,
+          namingOverrides: { canonicalName: values.name },
           pricingOverrides: {
-            variantPrices: values.variantPrices.map((variant: ImportFormValues['variantPrices'][number]) => ({
-              masterVariantTemplateId: variant.masterVariantTemplateId || undefined,
+            variantPrices: values.variants.map((variant) => ({
+              masterVariantTemplateId: variant.templateId || undefined,
               sellingPrice: variant.sellingPrice || undefined,
               costPrice: variant.costPrice || undefined,
               mrp: variant.mrp || undefined,
@@ -145,7 +115,34 @@ export function ImportMasterItemDialog({
         },
       })
 
-      toast.success(result.alreadyExisted ? 'Using existing imported product' : 'Master item imported')
+      if (result.alreadyExisted) {
+        toast('You already have this product — opening it.')
+      } else {
+        try {
+          const stocked = values.variants.filter((row) => Number(row.stock) > 0)
+          const variants = stocked.length
+            ? (await unwrapResponse<Product>(api.get(`/products/${result.product.id}`))).variants
+            : []
+          for (const row of stocked) {
+            const templateName = item.variantTemplates.find((template) => template.id === row.templateId)?.name
+            const variant = variants.length === 1
+              ? variants[0]
+              : variants.find((candidate) => candidate.name === templateName)
+            if (!branchId || !variant) continue
+            await createAdjustmentMutation.mutateAsync({
+              branchId,
+              variantId: variant.id,
+              quantity: Number(row.stock),
+              direction: 'IN',
+              note: 'Opening stock',
+            })
+          }
+          toast.success('Product added')
+        } catch (error) {
+          toast.error(`Product added, but not all its stock: ${parseApiError(error).message} Add it from the Stock page.`)
+        }
+      }
+
       onOpenChange(false)
       navigate(`/products/${result.product.id}`)
     } catch (error) {
@@ -157,149 +154,58 @@ export function ImportMasterItemDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl">
         <DialogHeader>
-          <DialogTitle>Import master item</DialogTitle>
-          <DialogDescription>Review the import options and choose how this master item should be created in your catalog.</DialogDescription>
+          <DialogTitle>Add to my shop</DialogTitle>
+          <DialogDescription>
+            Set your price and how many you have.
+            {fields.length > 1 ? " Leave the price blank for sizes you don't sell — customers won't see them." : ''}
+          </DialogDescription>
         </DialogHeader>
         <form className="space-y-4" onSubmit={onSubmit}>
-          {hasIndustryMismatch ? (
-            <InlineNotice tone="warning">
-              This item belongs to an industry that is not enabled for the active organization. Strict industry matching has been turned off so you can still import it after review.
-            </InlineNotice>
+          {hasIndustryMismatch && defaultIndustryId ? (
+            <InlineNotice tone="warning">This product is from a different kind of shop than yours. You can still add it.</InlineNotice>
           ) : null}
-          <div className="grid gap-4 md:grid-cols-2">
-            <FormField label="Category mode">
-              <ControlledSelect
-                control={form.control}
-                name="categoryMode"
-                options={[
-                  { value: 'AUTO_CREATE', label: 'AUTO_CREATE' },
-                  { value: 'USE_EXISTING', label: 'USE_EXISTING' },
-                ]}
-              />
-            </FormField>
-            {categoryMode === 'USE_EXISTING' ? (
-              <FormField label="Existing category" error={form.formState.errors.existingCategoryId?.message} required>
-                <ControlledSelect
-                  control={form.control}
-                  name="existingCategoryId"
-                  placeholder={t('selectCategory')}
-                  emptyOptionLabel={t('selectCategory')}
-                  options={categoryOptions}
-                  addActionLabel={t('addCategory', { ns: 'categories' })}
-                  onAddAction={() => navigate('/categories')}
-                />
-              </FormField>
-            ) : null}
-          </div>
-          <div className="grid gap-4 md:grid-cols-2">
-            <FormField label="Naming override">
-              <Input {...form.register('namingOverride')} />
-            </FormField>
-            {(item?.variantTemplates.length ?? 0) > 1 ? (
-              <FormField label="Default variant template" description="Which imported variant should be the product's default.">
-                <ControlledSelect
-                  control={form.control}
-                  name="defaultVariantTemplateId"
-                  placeholder="Use master item's default"
-                  emptyOptionLabel="Use master item's default"
-                  options={(item?.variantTemplates ?? []).map((variant) => ({
-                    value: variant.id,
-                    label: variant.displayName ?? variant.name ?? 'Unnamed template',
-                  }))}
-                />
-              </FormField>
-            ) : null}
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <CheckboxField
-              checked={allowDuplicate}
-              label="Allow duplicate"
-              description="Import even if a similar product has already been brought into this organization."
-              onCheckedChange={(checked) => form.setValue('allowDuplicate', checked, { shouldDirty: true })}
-            />
-            <CheckboxField
-              checked={strictIndustryMatch}
-              label="Strict industry match"
-              description="Reject the import when the organization and master item industry context do not line up."
-              onCheckedChange={(checked) => form.setValue('strictIndustryMatch', checked, { shouldDirty: true })}
-            />
-            <CheckboxField
-              checked={forceImport}
-              label="Force import"
-              description="Use only when you intentionally want to bypass the safer import path."
-              onCheckedChange={(checked) => form.setValue('forceImport', checked, { shouldDirty: true })}
-            />
-          </div>
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-semibold text-slate-900">Pricing overrides</h3>
-                <p className="text-sm text-slate-500">
-                  {(item?.variantTemplates.length ?? 0) > 0
-                    ? 'Prefilled from each template\'s default price - edit or clear a field to change it.'
-                    : 'Optionally override the price of the single variant that will be created.'}
-                </p>
+          <FormField label="Name" error={form.formState.errors.name?.message} required>
+            <Input {...form.register('name')} />
+          </FormField>
+          {fields.map((field, index) => (
+            <div key={field.id} className="rounded-md border border-slate-200 bg-slate-50/80 p-4">
+              {field.label ? <p className="mb-3 text-sm font-semibold text-slate-900">{field.label}</p> : null}
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <FormField label="Selling price" error={form.formState.errors.variants?.[index]?.sellingPrice?.message} required={index === 0}>
+                  <Input min="0" step="0.01" type="number" {...form.register(`variants.${index}.sellingPrice`)} />
+                </FormField>
+                <FormField label="MRP">
+                  <Input min="0" step="0.01" type="number" {...form.register(`variants.${index}.mrp`)} />
+                </FormField>
+                <FormField label="Cost price">
+                  <Input min="0" step="0.01" type="number" {...form.register(`variants.${index}.costPrice`)} />
+                </FormField>
+                <FormField label="Stock in hand">
+                  <Input min="0" placeholder="0" step="0.001" type="number" {...form.register(`variants.${index}.stock`)} />
+                </FormField>
               </div>
-              {!item?.variantTemplates.length && !variantFieldArray.fields.length ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => variantFieldArray.append({ masterVariantTemplateId: '', sellingPrice: '', costPrice: '', mrp: '' })}
-                >
-                  Add override
-                </Button>
-              ) : null}
             </div>
-            {variantFieldArray.fields.map((field, index) => (
-              <div key={field.id} className="grid gap-3 rounded-md border border-slate-200 bg-slate-50/80 p-4 sm:grid-cols-2 lg:grid-cols-[1.2fr_1fr_1fr_1fr_auto]">
-                <Controller control={form.control} name={`variantPrices.${index}.masterVariantTemplateId`} render={() => (
-                  <FormField label="Template">
-                    <ControlledSelect
-                      control={form.control}
-                      name={`variantPrices.${index}.masterVariantTemplateId` as const}
-                      placeholder={t('defaultNoTemplate')}
-                      emptyOptionLabel={t('defaultNoTemplate')}
-                      options={(item?.variantTemplates ?? []).map((variant) => ({
-                        value: variant.id,
-                        label: variant.displayName ?? variant.name ?? 'Unnamed template',
-                      }))}
-                    />
-                  </FormField>
-                )} />
-                <Controller control={form.control} name={`variantPrices.${index}.sellingPrice`} render={({ field }) => (
-                  <FormField label="Selling price">
-                    <Input {...field} />
-                  </FormField>
-                )} />
-                <Controller control={form.control} name={`variantPrices.${index}.costPrice`} render={({ field }) => (
-                  <FormField label="Cost price">
-                    <Input {...field} />
-                  </FormField>
-                )} />
-                <Controller control={form.control} name={`variantPrices.${index}.mrp`} render={({ field }) => (
-                  <FormField label="MRP">
-                    <Input {...field} />
-                  </FormField>
-                )} />
-                <div className="flex items-end">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    aria-label="Remove pricing override"
-                    onClick={() => variantFieldArray.remove(index)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
+          ))}
+          {branches.length > 1 ? (
+            <FormField label="Stock is at">
+              <BranchSelector value={branchId} onChange={setPickedBranchId} />
+            </FormField>
+          ) : null}
+          <FormField label="Category">
+            <ControlledSelect
+              control={form.control}
+              name="existingCategoryId"
+              placeholder="Same as in the catalog"
+              emptyOptionLabel="Same as in the catalog"
+              options={categoryOptions}
+            />
+          </FormField>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button loading={importMutation.isPending} loadingText="Importing item..." type="submit">
-              Import item
+            <Button loading={importMutation.isPending || createAdjustmentMutation.isPending} loadingText="Adding..." type="submit">
+              Add product
             </Button>
           </div>
         </form>
