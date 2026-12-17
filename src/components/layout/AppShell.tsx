@@ -26,7 +26,7 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Link, Navigate, Outlet, useLocation, useNavigation } from 'react-router-dom'
+import { Link, Navigate, Outlet, ScrollRestoration, useLocation, useNavigation } from 'react-router-dom'
 
 import { LanguageSwitcher } from '@/components/language/LanguageSwitcher'
 import { NotificationBell } from '@/components/notifications/NotificationBell'
@@ -828,6 +828,8 @@ export function AppShell() {
               <BreadcrumbTrail className="hidden sm:block" items={breadcrumbs} />
 
               <Outlet />
+              {/* New pages open at the top; back returns to where you were. */}
+              <ScrollRestoration />
             </div>
           </main>
 

@@ -82,7 +82,7 @@ export function SalesOrdersPage() {
     <div className="animate-fade-in-up space-y-6">
       <PageHeader
         title="Sales orders"
-        description="Create orders, confirm stock deductions, and manage delivery status."
+        description="Confirm new orders, pack them and follow the delivery."
         actions={
           <div className="flex items-center gap-2">
             <Button variant="outline" onClick={() => void handleExport()} disabled={isExporting}>
@@ -98,7 +98,7 @@ export function SalesOrdersPage() {
           </div>
         }
       />
-      <FilterBar className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+      <FilterBar className="grid grid-cols-2 gap-3 [&>*:first-child]:col-span-2 md:[&>*:first-child]:col-span-1 xl:grid-cols-4">
         <SearchInput value={search} onChange={(event) => {
           setPage(1)
           setSearch(event.target.value)

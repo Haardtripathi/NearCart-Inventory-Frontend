@@ -531,21 +531,24 @@ export function FilterBar({ children, className }: { children: ReactNode; classN
 
 export function StatusBadge({ value }: { value?: string | null }) {
   const normalized = value?.toLowerCase() ?? ''
+  const has = (...words: string[]) => words.some((word) => normalized.includes(word))
   let tone: 'default' | 'success' | 'warning' | 'danger' | 'muted' | 'info' = 'default'
 
-  if (normalized.includes('active') || normalized.includes('approved') || normalized.includes('delivered') || normalized.includes('paid') || normalized.includes('verified')) {
-    tone = 'success'
-  } else if (normalized.includes('out_for_delivery')) {
+  // Order matters: "unpaid" contains "paid" and "inactive" contains "active", so the good words
+  // are checked last (both used to show in green).
+  if (has('inactive', 'archived', 'rejected', 'cancelled', 'suspended')) {
+    tone = 'danger'
+  } else if (has('out_for_delivery')) {
     // Distinct from READY (warning, below) and CONFIRMED (falls through to default) — a driver
     // has picked up the order and it's genuinely in transit, not just prepped or newly confirmed.
     tone = 'info'
-  } else if (normalized.includes('pending') || normalized.includes('draft') || normalized.includes('partial') || normalized.includes('ready')) {
+  } else if (has('unpaid', 'unverified', 'pending', 'draft', 'partial', 'ready')) {
     tone = 'warning'
-  } else if (normalized.includes('inactive') || normalized.includes('archived') || normalized.includes('rejected') || normalized.includes('cancelled') || normalized.includes('suspended')) {
-    tone = 'danger'
+  } else if (has('active', 'approved', 'delivered', 'paid', 'verified')) {
+    tone = 'success'
   }
 
-  return <Badge tone={tone}>{value ?? '—'}</Badge>
+  return <Badge tone={tone}>{value?.replaceAll('_', ' ') ?? '—'}</Badge>
 }
 
 export function PaginationControls({
@@ -623,15 +626,13 @@ export function DataTable<T>({
         {items.map((item, index) => (
           <Card key={rowKey?.(item, index) ?? index} className={rowClassName?.(item)}>
             <CardContent className="space-y-3 p-4">
-              <div className="space-y-3">
+              <div className="space-y-2">
                 {columns
                   .filter((column) => column.key !== 'actions')
                   .map((column) => (
-                    <div key={column.key} className={cn('space-y-1', column.cellClassName)}>
-                      <p className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-slate-400">
-                        {column.header}
-                      </p>
-                      <div className="text-sm text-slate-600">{column.render(item)}</div>
+                    <div key={column.key} className={cn('grid grid-cols-[6.5rem_minmax(0,1fr)] items-start gap-3', column.cellClassName)}>
+                      <p className="pt-0.5 text-xs font-medium text-slate-500">{column.header}</p>
+                      <div className="min-w-0 break-words text-sm text-slate-700">{column.render(item)}</div>
                     </div>
                   ))}
               </div>

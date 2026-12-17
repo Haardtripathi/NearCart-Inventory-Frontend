@@ -83,7 +83,7 @@ export function SalesOrderDetailPage() {
   return (
     <div className="animate-fade-in-up space-y-6">
       <PageHeader
-        title={`Sales order ${order.orderNumber}`}
+        title={`Order ${order.orderNumber}`}
         description={`Created ${formatDateTime(order.createdAt)} · Branch ${order.branch.name}`}
         actions={
           <div className="flex flex-wrap gap-2">
@@ -137,7 +137,8 @@ export function SalesOrderDetailPage() {
                 Mark ready
               </Button>
             ) : null}
-            {permissions.canManageSalesOrderLifecycle && order.status !== 'CANCELLED' && order.status !== 'REJECTED' && order.status !== 'DELIVERED' && order.status !== 'RETURNED' ? (
+            {/* A new order is rejected, not cancelled: two red buttons for one thing only confused. */}
+            {permissions.canManageSalesOrderLifecycle && order.status !== 'PENDING' && order.status !== 'DRAFT' && order.status !== 'CANCELLED' && order.status !== 'REJECTED' && order.status !== 'DELIVERED' && order.status !== 'RETURNED' ? (
               <Button variant="destructive" loading={cancelMutation.isPending} loadingText="Cancelling..." onClick={async () => {
                 try {
                   await cancelMutation.mutateAsync(order.id)
@@ -310,7 +311,7 @@ export function SalesOrderDetailPage() {
           ) : null}
         </SectionCard>
       ) : null}
-      <SectionCard title="Order items" description="Current order line items from the backend.">
+      <SectionCard title="Order items" description="What the customer asked for.">
         <div className="rows-animate-in">
           <DataTable
             columns={[
