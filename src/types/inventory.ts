@@ -173,6 +173,11 @@ export interface SalesOrder {
   /** When the assigned driver accepted the offer; null = no driver, or still waiting for a yes. */
   driverAcceptedAt?: Nullable<string>
   arrivedForPickupAt?: Nullable<string>
+  /** Photos the driver took when collecting and delivering. Deleted (null) after 90 days. */
+  pickupPhotoUrl?: Nullable<string>
+  pickupPhotoAt?: Nullable<string>
+  deliveryProofPhotoUrl?: Nullable<string>
+  deliveryProofPhotoAt?: Nullable<string>
   /**
    * Delivery batching (backend 279ea8f). Optional: an older backend sends none of them.
    *  - checkoutGroupId / combinedDelivery: the customer ordered from this shop AND another shop in

@@ -200,7 +200,7 @@ export function SalesOrderDetailPage() {
         ) : null}
         {order.partialFulfilment ? <PartialFulfilmentSummary proposal={order.partialFulfilment} className="mt-4" /> : null}
       </SectionCard>
-      {(['READY', 'OUT_FOR_DELIVERY', 'DELIVERED'] as string[]).includes(order.status) ? (
+      {(['READY', 'OUT_FOR_DELIVERY', 'DELIVERED', 'RETURNED'] as string[]).includes(order.status) ? (
         <SectionCard
           title="Delivery"
           description="Driver assignment and fulfillment handoff for this order."
@@ -329,6 +329,21 @@ export function SalesOrderDetailPage() {
             >
               Change driver
             </Button>
+          ) : null}
+          {order.pickupPhotoUrl || order.deliveryProofPhotoUrl ? (
+            <div className="mt-4 flex flex-wrap gap-4">
+              {([
+                ['Pickup photo', order.pickupPhotoUrl, order.pickupPhotoAt],
+                ['Delivery photo', order.deliveryProofPhotoUrl, order.deliveryProofPhotoAt],
+              ] as const).map(([title, url, at]) =>
+                url ? (
+                  <a key={title} href={url} target="_blank" rel="noreferrer" className="block w-48">
+                    <img src={url} alt={title} className="h-36 w-48 rounded-lg border border-slate-200 object-cover" />
+                    <span className="mt-1 block text-xs text-slate-500">{title}{at ? ` · ${formatDateTime(at)}` : ''}</span>
+                  </a>
+                ) : null,
+              )}
+            </div>
           ) : null}
         </SectionCard>
       ) : null}
