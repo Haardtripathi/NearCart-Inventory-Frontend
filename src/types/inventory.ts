@@ -169,6 +169,7 @@ export interface SalesOrder {
    */
   assignedDriverId?: Nullable<string>
   assignedDriver?: Nullable<DriverSummary>
+  driverReplacement?: { expectedDriverId: string; expectedAssignedAt: string } | null
   /** When the assigned driver accepted the offer; null = no driver, or still waiting for a yes. */
   driverAcceptedAt?: Nullable<string>
   arrivedForPickupAt?: Nullable<string>

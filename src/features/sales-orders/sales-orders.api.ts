@@ -242,6 +242,20 @@ export function useDispatchSalesOrderMutation() {
   })
 }
 
+export function useReplaceSalesOrderDriverMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...body }: { id: string; dispatchMode: 'NEARCART' | 'OWN_DRIVER'; driverId?: string } & NonNullable<SalesOrder['driverReplacement']>) =>
+      unwrapResponse<SalesOrder>(api.post(`/sales-orders/${id}/replace-driver`, body)),
+    onSettled: async (_data, _error, { id }) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['sales-orders'] }),
+        queryClient.invalidateQueries({ queryKey: salesOrdersKeys.detail(id) }),
+      ])
+    },
+  })
+}
+
 export interface ProposePartialPayload {
   id: string
   /** Every order line with what the shop can supply (0 = none), never more than ordered. */

@@ -9,6 +9,7 @@ import {
   useConfirmSalesOrderMutation,
   useDeliverSalesOrderMutation,
   useDispatchSalesOrderMutation,
+  useReplaceSalesOrderDriverMutation,
   useMarkSalesOrderReadyMutation,
   useProposePartialSalesOrderMutation,
   useRejectSalesOrderMutation,
@@ -25,6 +26,7 @@ import { DataTable, DetailGrid, DetailItem, EmptyState, ErrorState, InlineNotice
 import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input, OptionSelect } from '@/components/ui'
 import { usePermissions } from '@/hooks/usePermissions'
 import { formatDateTime, parseApiError } from '@/lib/utils'
+import type { SalesOrder } from '@/types/inventory'
 
 export function SalesOrderDetailPage() {
   const { t } = useTranslation('orders')
@@ -36,6 +38,8 @@ export function SalesOrderDetailPage() {
   const [partialOpen, setPartialOpen] = useState(false)
   // Mark-ready dispatch choice for app orders (Partner app's DriverDispatchSheet).
   const [readyOpen, setReadyOpen] = useState(false)
+  /** Set when the driver dialog is replacing the current driver, not marking the order ready. */
+  const [replacing, setReplacing] = useState<SalesOrder['driverReplacement']>(null)
   const [readyMode, setReadyMode] = useState<'NEARCART' | 'OWN_DRIVER'>('NEARCART')
   const [readyDriverId, setReadyDriverId] = useState('')
   const proposeMutation = useProposePartialSalesOrderMutation()
@@ -55,6 +59,7 @@ export function SalesOrderDetailPage() {
   const driverStatus = orderQuery.data ? driverStatusText(orderQuery.data) : null
   const assignLocked = orderQuery.data?.combinedDelivery === true || Boolean(holdText)
   const dispatchMutation = useDispatchSalesOrderMutation()
+  const replaceDriverMutation = useReplaceSalesOrderDriverMutation()
   const ownDriversQuery = useOwnDriverPickerQuery(orderQuery.data?.branchId, readyOpen && readyMode === 'OWN_DRIVER')
   const verifiedDriversQuery = useVerifiedDriversQuery(
     permissions.canManageSalesOrderLifecycle && orderQuery.data?.status === 'READY' && !orderQuery.data.assignedDriver && !assignLocked,
@@ -124,6 +129,7 @@ export function SalesOrderDetailPage() {
                 if (order.source === 'APP' && !order.combinedDelivery) {
                   setReadyMode('NEARCART')
                   setReadyDriverId('')
+                  setReplacing(null)
                   setReadyOpen(true)
                   return
                 }
@@ -310,6 +316,20 @@ export function SalesOrderDetailPage() {
               No verified drivers are available yet. Verify a driver from the Drivers page before assigning.
             </InlineNotice>
           ) : null}
+          {permissions.canManageSalesOrderLifecycle && order.driverReplacement ? (
+            <Button
+              className="mt-4"
+              variant="outline"
+              onClick={() => {
+                setReadyMode('NEARCART')
+                setReadyDriverId('')
+                setReplacing(order.driverReplacement ?? null)
+                setReadyOpen(true)
+              }}
+            >
+              Change driver
+            </Button>
+          ) : null}
         </SectionCard>
       ) : null}
       <SectionCard title="Order items" description="What the customer asked for.">
@@ -355,8 +375,8 @@ export function SalesOrderDetailPage() {
       <Dialog open={readyOpen} onOpenChange={setReadyOpen}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Mark ready — who delivers?</DialogTitle>
-            <DialogDescription>NearCart sends the nearest free driver (your own drivers included), or pick one of this branch's own drivers.</DialogDescription>
+            <DialogTitle>{replacing ? 'Change driver' : 'Mark ready — who delivers?'}</DialogTitle>
+            <DialogDescription>{replacing ? 'Only if the order is still at your shop: the current driver will be told not to come. ' : ''}NearCart sends the nearest free driver (your own drivers included), or pick one of this branch's own drivers.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             {([
@@ -421,25 +441,29 @@ export function SalesOrderDetailPage() {
               <Button variant="outline" onClick={() => setReadyOpen(false)}>Cancel</Button>
               <Button
                 disabled={readyMode === 'OWN_DRIVER' && !readyDriverId}
-                loading={markReadyMutation.isPending}
-                loadingText="Marking ready..."
+                loading={markReadyMutation.isPending || replaceDriverMutation.isPending}
+                loadingText={replacing ? 'Changing driver...' : 'Marking ready...'}
                 onClick={async () => {
                   try {
-                    const updated = await markReadyMutation.mutateAsync({
+                    const choice = {
                       id: order.id,
                       dispatchMode: readyMode,
                       ...(readyMode === 'OWN_DRIVER' ? { driverId: readyDriverId } : {}),
-                    })
+                    }
+                    const updated = replacing
+                      ? await replaceDriverMutation.mutateAsync({ ...choice, ...replacing })
+                      : await markReadyMutation.mutateAsync(choice)
+                    const done = replacing ? 'Driver removed' : 'Order ready'
                     toast.success(
                       readyMode === 'OWN_DRIVER'
                         ? updated.assignedDriverId
-                          ? 'Order ready — sent to your driver'
-                          : "Order ready — your driver couldn't take it, pick another"
-                        : 'Order ready — finding a driver',
+                          ? `${done} — sent to your driver`
+                          : `${done} — your driver couldn't take it, pick another`
+                        : `${done} — ${updated.assignedDriverId ? 'sent to another driver' : 'finding a driver'}`,
                     )
                     setReadyOpen(false)
                   } catch (error) {
-                    toast.error(parseApiError(error).message || 'Could not mark order ready')
+                    toast.error(parseApiError(error).message || (replacing ? 'Could not change the driver' : 'Could not mark order ready'))
                     // Usually a driver's state changed under us — show the current picture.
                     if (readyMode === 'OWN_DRIVER') {
                       setReadyDriverId('')
@@ -448,7 +472,7 @@ export function SalesOrderDetailPage() {
                   }
                 }}
               >
-                Mark ready
+                {replacing ? 'Change driver' : 'Mark ready'}
               </Button>
             </div>
           </div>
