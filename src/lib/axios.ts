@@ -47,7 +47,12 @@ api.interceptors.request.use((config) => {
 })
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const renewed = response.headers['x-renewed-token']
+    const used = String(response.config.headers.Authorization ?? '').replace('Bearer ', '')
+    if (typeof renewed === 'string' && renewed && used) useAuthStore.getState().renewToken(used, renewed)
+    return response
+  },
   (error) => {
     const { statusCode } = parseApiError(error)
 

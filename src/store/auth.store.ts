@@ -14,6 +14,7 @@ interface AuthState {
   syncProfile: (profile: MeResponse) => void
   updateUser: (user: AuthUser) => void
   setActiveOrganizationId: (organizationId: string | null) => void
+  renewToken: (usedToken: string, newToken: string) => void
   clearSession: () => void
 }
 
@@ -65,6 +66,8 @@ export const useAuthStore = create<AuthState>()(
             session.role,
           ),
         })),
+      // Ignored when the request that earned it used another login (signed out meanwhile).
+      renewToken: (usedToken, newToken) => set((state) => (state.token === usedToken ? { token: newToken } : state)),
       syncProfile: (profile) =>
         set((state) => ({
           user: {
