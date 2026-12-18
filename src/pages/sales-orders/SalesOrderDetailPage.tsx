@@ -172,6 +172,7 @@ export function SalesOrderDetailPage() {
       <SectionCard title="Order summary" description="Customer, branch, payment, and totals.">
         <DetailGrid>
           <DetailItem label="Status" value={<StatusBadge value={order.status} />} />
+          {order.rejectionReason ? <DetailItem label="Reason" value={order.rejectionReason} /> : null}
           <DetailItem label="Payment" value={<StatusBadge value={order.paymentStatus} />} />
           <DetailItem label="Customer" value={order.customer?.name ?? 'Walk-in'} />
           <DetailItem label="Total" value={<CurrencyText value={order.total} />} />
