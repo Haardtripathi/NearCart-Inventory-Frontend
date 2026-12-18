@@ -71,19 +71,21 @@ export function ShopStatusPanel() {
     )
   }
 
-  const { items, linked, canUpdateAll } = statusQuery.data
+  const { items, linked, canUpdateAll, notListedReason } = statusQuery.data
 
   if (!linked) {
     return (
       <InlineNotice>
-        Not listed on NearCart yet. Once your shop is listed, you'll open and close it for customers from here.
+        Not listed on NearCart yet.{' '}
+        {notListedReason?.startsWith('Add ') ? notListedReason : "Once your shop is listed, you'll open and close it for customers from here."}
       </InlineNotice>
     )
   }
 
   // An org-wide listing (no branch) can only be switched by a call that covers everything shown.
-  const canSwitch = (item: ShopStatusItem) => canManage && (item.inventoryBranchId !== null || canUpdateAll)
-  const anyPending = items.some((item) => item.todayStatus === 'PENDING_CONFIRMATION')
+  const isApproved = (item: ShopStatusItem) => (item.approvalStatus ?? 'APPROVED') === 'APPROVED'
+  const canSwitch = (item: ShopStatusItem) => isApproved(item) && canManage && (item.inventoryBranchId !== null || canUpdateAll)
+  const anyPending = items.some((item) => isApproved(item) && item.todayStatus === 'PENDING_CONFIRMATION')
   const targetBranchId = (target: Target) => (target.kind === 'one' ? target.item.inventoryBranchId ?? undefined : undefined)
   const targetLabel = (target: Target) => (target.kind === 'one' ? target.item.name : 'all your branches')
 
@@ -123,7 +125,7 @@ export function ShopStatusPanel() {
           : 'Your daily open/closed status on the NearCart marketplace.'
       }
       action={
-        canManage && canUpdateAll && items.length > 1 ? (
+        canManage && canUpdateAll && items.filter(isApproved).length > 1 ? (
           <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={() => startOpen({ kind: 'all' })} disabled={mutation.isPending}>
               Open all
@@ -137,10 +139,17 @@ export function ShopStatusPanel() {
     >
       <ul className="divide-y divide-slate-100">
         {items.map((item) => {
-          const badge = STATUS_BADGE[item.todayStatus]
+          const badge = isApproved(item)
+            ? STATUS_BADGE[item.todayStatus]
+            : item.approvalStatus === 'REJECTED'
+              ? { tone: 'danger' as const, label: 'Not approved' }
+              : { tone: 'warning' as const, label: 'Waiting for approval' }
           const hours = hoursText(item)
-          const detail =
-            item.todayStatus === 'OPEN'
+          const detail = !isApproved(item)
+            ? item.approvalStatus === 'REJECTED'
+              ? "Customers can't see this shop. Contact NearCart support to find out why."
+              : 'Customers will see this shop once NearCart approves it.'
+            : item.todayStatus === 'OPEN'
               ? hours
                 ? `Hours ${hours}`
                 : 'Customers can order now'

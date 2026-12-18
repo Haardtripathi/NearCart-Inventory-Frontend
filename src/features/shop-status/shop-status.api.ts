@@ -2,6 +2,7 @@ import axios from 'axios'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api, unwrapResponse } from '@/lib/axios'
+import { parseApiError } from '@/lib/utils'
 import { useAuthStore } from '@/store/auth.store'
 
 /**
@@ -25,11 +26,15 @@ export interface ShopStatusItem {
   /** 24h "HH:MM" (null when never set). */
   openingTime?: string | null
   closingTime?: string | null
+  /** PENDING = waiting for NearCart to approve it; customers don't see the shop yet. */
+  approvalStatus?: 'PENDING' | 'APPROVED' | 'REJECTED'
 }
 
 export interface ShopStatusResult {
   /** false = 404 "This shop isn't listed on NearCart yet" — a normal state, not an error. */
   linked: boolean
+  /** Why it isn't listed, e.g. "Add your shop's pincode to get listed on NearCart." */
+  notListedReason?: string
   items: ShopStatusItem[]
   /** Whether "open/close every listed shop at once" is allowed for this user. false for a
    *  manager limited to several branches: the backend refuses that call, so they switch each
@@ -68,7 +73,7 @@ export function useShopStatusQuery() {
         }
       } catch (error) {
         if (axios.isAxiosError(error) && error.response?.status === 404) {
-          return { linked: false, items: [], canUpdateAll: false }
+          return { linked: false, items: [], canUpdateAll: false, notListedReason: parseApiError(error).message }
         }
         throw error
       }
