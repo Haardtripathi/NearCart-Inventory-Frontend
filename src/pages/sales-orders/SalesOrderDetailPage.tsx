@@ -27,6 +27,7 @@ import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogT
 import { usePermissions } from '@/hooks/usePermissions'
 import { formatDateTime, parseApiError } from '@/lib/utils'
 import type { SalesOrder } from '@/types/inventory'
+import { OrderChats } from '@/features/chat/OrderChats'
 
 export function SalesOrderDetailPage() {
   const { t } = useTranslation('orders')
@@ -186,6 +187,7 @@ export function SalesOrderDetailPage() {
         </InlineNotice>
       ) : null}
       <PhotoItemsPanel key={order.id} order={order} canPrice={permissions.canManageSalesOrderLifecycle && !addingItems} />
+      <OrderChats orderId={order.id} />
       <SectionCard title="Order summary" description="Customer, branch, payment, and totals.">
         <DetailGrid>
           <DetailItem label="Status" value={<StatusBadge value={order.status} />} />

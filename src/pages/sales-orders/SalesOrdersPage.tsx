@@ -135,6 +135,11 @@ export function SalesOrdersPage() {
               render: (order) => (
                 <div className="flex flex-col items-start gap-1">
                   <Link className="font-medium text-slate-900 hover:text-primary" to={`/sales-orders/${order.id}`}>{order.orderNumber}</Link>
+                  {order.unreadMessages ? (
+                    <span className="ml-2 whitespace-nowrap rounded-full bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-700">
+                      {order.unreadMessages} new message{order.unreadMessages === 1 ? '' : 's'}
+                    </span>
+                  ) : null}
                   <DeliveryChips order={order} />
                 </div>
               ),

@@ -142,6 +142,8 @@ export interface PhotoItemLine {
 }
 
 export interface SalesOrder {
+  /** Chat messages (customer and driver) the shop hasn't read. */
+  unreadMessages?: number
   /** The customer is adding forgotten items right now: nothing can be accepted until they are done. */
   addingItems?: { until: string; secondsLeft: number } | null
   /** What the customer added after placing the order (already part of `items`). */
