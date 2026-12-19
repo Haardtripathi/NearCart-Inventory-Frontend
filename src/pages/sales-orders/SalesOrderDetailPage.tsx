@@ -408,13 +408,18 @@ export function SalesOrderDetailPage() {
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>{replacing ? 'Change driver' : 'Mark ready — who delivers?'}</DialogTitle>
-            <DialogDescription>{replacing ? 'Only if the order is still at your shop: the current driver will be told not to come. ' : ''}NearCart sends the nearest free driver (your own drivers included), or pick one of this branch's own drivers.</DialogDescription>
+            <DialogDescription>
+              {replacing ? 'Only if the order is still at your shop: the current driver will be told not to come. ' : ''}
+              {replacing?.poolOnly
+                ? 'They collect several orders on this trip, so all of them go to the next free driver NearCart finds.'
+                : "NearCart sends the nearest free driver (your own drivers included), or pick one of this branch's own drivers."}
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             {([
               ['NEARCART', 'NearCart driver', 'The nearest free driver is assigned automatically.'],
               ['OWN_DRIVER', 'My own driver', "Pick one of this branch's drivers. If they decline, you'll be asked to choose again."],
-            ] as const).map(([value, title, subtitle]) => (
+            ] as const).filter(([value]) => value === 'NEARCART' || !replacing?.poolOnly).map(([value, title, subtitle]) => (
               <label
                 key={value}
                 className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${readyMode === value ? 'border-primary bg-primary/5' : 'border-slate-200'}`}
