@@ -142,6 +142,10 @@ export interface PhotoItemLine {
 }
 
 export interface SalesOrder {
+  /** The customer is adding forgotten items right now: nothing can be accepted until they are done. */
+  addingItems?: { until: string; secondsLeft: number } | null
+  /** What the customer added after placing the order (already part of `items`). */
+  addedItems?: Array<{ productId: string; name: string | null; quantity: number }> | null
   /** Items the customer added by photo; the shop prices them before confirming. */
   photoItems?: { state: 'AWAITING_SHOP' | 'AWAITING_CUSTOMER' | 'ANSWERED'; lines: PhotoItemLine[] } | null
   id: string
@@ -176,6 +180,9 @@ export interface SalesOrder {
   /** Photos the driver took when collecting and delivering. Deleted (null) after 90 days. */
   pickupPhotoUrl?: Nullable<string>
   pickupPhotoAt?: Nullable<string>
+  /** Every photo of the step, the single ones included. Null = there is only the single one. */
+  pickupPhotoUrls?: Nullable<string[]>
+  deliveryProofPhotoUrls?: Nullable<string[]>
   deliveryProofPhotoUrl?: Nullable<string>
   deliveryProofPhotoAt?: Nullable<string>
   /**

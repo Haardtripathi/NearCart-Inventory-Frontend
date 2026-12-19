@@ -84,7 +84,7 @@ export function useSalesOrderQuery(id?: string) {
     // change (confirm -> ready -> driver assigned -> out for delivery -> delivered) — same
     // rationale as the list query above, just a shorter interval since there's only one row to
     // fetch and the payoff (seeing "driver assigned" appear live) matters more here.
-    refetchInterval: 15_000,
+    refetchInterval: (query) => (query.state.data?.addingItems ? 5_000 : 15_000),
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
   })

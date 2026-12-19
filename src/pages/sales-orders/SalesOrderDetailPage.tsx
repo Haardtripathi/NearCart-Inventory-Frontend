@@ -83,6 +83,7 @@ export function SalesOrderDetailPage() {
   const partialState = order.partialFulfilment?.state ?? null
   const awaitingCustomer = order.status === 'PENDING' && partialState === 'AWAITING_CUSTOMER'
   // Photo items must be priced and answered before the order can be confirmed or revised.
+  const addingItems = order.status === 'PENDING' && Boolean(order.addingItems)
   const photoItemsOpen = Boolean(order.photoItems) && order.photoItems?.state !== 'ANSWERED'
 
   return (
@@ -94,7 +95,7 @@ export function SalesOrderDetailPage() {
           <div className="flex flex-wrap gap-2">
             {permissions.canManageSalesOrderLifecycle && (order.status === 'DRAFT' || order.status === 'PENDING') ? (
               <>
-                {awaitingCustomer || photoItemsOpen ? null : (
+                {awaitingCustomer || photoItemsOpen || addingItems ? null : (
                 <Button loading={confirmMutation.isPending} loadingText="Confirming..." onClick={async () => {
                   try {
                     await confirmMutation.mutateAsync(order.id)
@@ -116,7 +117,7 @@ export function SalesOrderDetailPage() {
               </>
             ) : null}
             {/* Only a NearCart customer can answer a revised order — a counter sale has nobody to ask. */}
-            {permissions.canManageSalesOrderLifecycle && order.source === 'APP' && order.status === 'PENDING' && !partialState && !photoItemsOpen && order.items.length > 0 ? (
+            {permissions.canManageSalesOrderLifecycle && order.source === 'APP' && order.status === 'PENDING' && !partialState && !photoItemsOpen && !addingItems && order.items.length > 0 ? (
               <Button variant="outline" onClick={() => setPartialOpen(true)}>
                 Some items unavailable
               </Button>
@@ -174,7 +175,17 @@ export function SalesOrderDetailPage() {
           </div>
         }
       />
-      <PhotoItemsPanel key={order.id} order={order} canPrice={permissions.canManageSalesOrderLifecycle} />
+      {addingItems ? (
+        <InlineNotice tone="warning">
+          The customer is adding more items. Please wait: you can confirm as soon as they are done, in {Math.ceil(order.addingItems!.secondsLeft / 60)} min at the latest.
+        </InlineNotice>
+      ) : null}
+      {order.addedItems?.length ? (
+        <InlineNotice tone="success">
+          Customer added after ordering: {order.addedItems.map((item) => `${item.quantity} × ${item.name ?? 'item'}`).join(', ')}
+        </InlineNotice>
+      ) : null}
+      <PhotoItemsPanel key={order.id} order={order} canPrice={permissions.canManageSalesOrderLifecycle && !addingItems} />
       <SectionCard title="Order summary" description="Customer, branch, payment, and totals.">
         <DetailGrid>
           <DetailItem label="Status" value={<StatusBadge value={order.status} />} />
@@ -333,15 +344,19 @@ export function SalesOrderDetailPage() {
           {order.pickupPhotoUrl || order.deliveryProofPhotoUrl ? (
             <div className="mt-4 flex flex-wrap gap-4">
               {([
-                ['Pickup photo', order.pickupPhotoUrl, order.pickupPhotoAt],
-                ['Delivery photo', order.deliveryProofPhotoUrl, order.deliveryProofPhotoAt],
-              ] as const).map(([title, url, at]) =>
-                url ? (
-                  <a key={title} href={url} target="_blank" rel="noreferrer" className="block w-48">
-                    <img src={url} alt={title} className="h-36 w-48 rounded-lg border border-slate-200 object-cover" />
-                    <span className="mt-1 block text-xs text-slate-500">{title}{at ? ` · ${formatDateTime(at)}` : ''}</span>
-                  </a>
-                ) : null,
+                ['Pickup photo', order.pickupPhotoUrls ?? [order.pickupPhotoUrl], order.pickupPhotoAt],
+                ['Delivery photo', order.deliveryProofPhotoUrls ?? [order.deliveryProofPhotoUrl], order.deliveryProofPhotoAt],
+              ] as const).flatMap(([title, urls, at]) =>
+                urls.map((url, index) =>
+                  url ? (
+                    <a key={url} href={url} target="_blank" rel="noreferrer" className="block w-48">
+                      <img src={url} alt={title} className="h-36 w-48 rounded-lg border border-slate-200 object-cover" />
+                      <span className="mt-1 block text-xs text-slate-500">
+                        {title}{urls.length > 1 ? ` ${index + 1} of ${urls.length}` : ''}{at ? ` · ${formatDateTime(at)}` : ''}
+                      </span>
+                    </a>
+                  ) : null,
+                ),
               )}
             </div>
           ) : null}
