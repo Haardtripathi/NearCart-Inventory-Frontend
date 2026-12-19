@@ -192,6 +192,20 @@ export const router = createBrowserRouter([
             }),
           },
           {
+            path: 'order-cases',
+            lazy: async () => {
+              const { OrderCasesPage } = await import('@/pages/order-cases/OrderCasesPage')
+              return { element: <OrderCasesPage desk="shop" /> }
+            },
+          },
+          {
+            path: 'platform/order-cases',
+            lazy: async () => {
+              const { OrderCasesPage } = await import('@/pages/order-cases/OrderCasesPage')
+              return { element: <OrderCasesPage desk="admin" /> }
+            },
+          },
+          {
             path: 'stock-transfers',
             lazy: async () => ({
               Component: (await import('@/pages/stock-transfers/StockTransfersPage')).StockTransfersPage,

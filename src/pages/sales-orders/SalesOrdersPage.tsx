@@ -6,6 +6,7 @@ import { Download, Plus } from 'lucide-react'
 
 import { fetchAllSalesOrdersForExport, useSalesOrdersQuery } from '@/features/sales-orders/sales-orders.api'
 import { dispatchHoldText, useNow } from '@/features/sales-orders/delivery-batching'
+import { WaitingReportsNotice } from '@/features/order-cases/WaitingReportsNotice'
 import { DeliveryChips } from '@/features/sales-orders/DeliveryChips'
 import { driverStatusText } from '@/features/sales-orders/driver-status'
 import { BranchSelector, CurrencyText } from '@/components/inventory/selectors'
@@ -98,6 +99,7 @@ export function SalesOrdersPage() {
           </div>
         }
       />
+      <WaitingReportsNotice />
       <FilterBar className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <SearchInput value={search} onChange={(event) => {
           setPage(1)
