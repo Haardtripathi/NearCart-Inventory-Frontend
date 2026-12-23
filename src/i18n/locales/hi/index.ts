@@ -893,6 +893,7 @@ export const hi = {
       added_one: '{{count}} आइटम जुड़ गया',
       added_other: '{{count}} आइटम जुड़ गए',
       nothingAdded: 'कुछ नहीं जुड़ा',
+      notFinished: 'अभी पूरा नहीं हुआ',
       allThere: 'ये आपके पास पहले से हैं',
       to: '{{branch}} में',
       addedLabel: 'जुड़ गए',

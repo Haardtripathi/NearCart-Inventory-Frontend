@@ -40,7 +40,7 @@ export function SendResultPanel({
           {allGood ? <CheckCircle2 className="h-9 w-9" /> : <AlertCircle className="h-9 w-9" />}
         </span>
         <h2 className="mt-4 text-2xl font-semibold text-slate-900">
-          {added.length > 0 ? t('result.added', { count: added.length }) : t(allGood ? 'result.allThere' : 'result.nothingAdded')}
+          {added.length > 0 ? t('result.added', { count: added.length }) : t(allGood ? 'result.allThere' : notSent.length > 0 ? 'result.notFinished' : 'result.nothingAdded')}
         </h2>
         {added.length > 0 && branchName ? <p className="mt-1 text-sm text-slate-500">{t('result.to', { branch: branchName })}</p> : null}
       </div>

@@ -902,6 +902,8 @@ export const en = {
       added_one: '{{count}} item added',
       added_other: '{{count}} items added',
       nothingAdded: 'Nothing was added',
+      // A lost answer may still have been saved, so this must not claim that nothing was added.
+      notFinished: 'Not finished yet',
       allThere: 'You already have these',
       to: 'To {{branch}}',
       addedLabel: 'Added',
