@@ -42,6 +42,11 @@ export function AppProviders({ children }: PropsWithChildren) {
     }
   }, [language, setLanguage, token, userId, userPreferredLanguage])
 
+  // Nothing loaded for one shop may be shown to the next account signed in on the same browser.
+  useEffect(() => {
+    if (!token) queryClient.clear()
+  }, [token])
+
   useEffect(() => {
     if (i18n.language !== language) {
       void i18n.changeLanguage(language)

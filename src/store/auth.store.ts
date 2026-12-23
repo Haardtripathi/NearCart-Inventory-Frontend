@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 
+import { isNewerLoginOfSameUser } from '@/lib/sessionToken'
 import type { AuthSession, AuthUser, MeResponse, OrganizationMembership } from '@/types/auth'
 import type { UserRole } from '@/types/common'
 
@@ -67,7 +68,8 @@ export const useAuthStore = create<AuthState>()(
           ),
         })),
       // Ignored when the request that earned it used another login (signed out meanwhile).
-      renewToken: (usedToken, newToken) => set((state) => (state.token === usedToken ? { token: newToken } : state)),
+      renewToken: (usedToken, newToken) =>
+        set((state) => (state.token === usedToken && isNewerLoginOfSameUser(usedToken, newToken) ? { token: newToken } : state)),
       syncProfile: (profile) =>
         set((state) => ({
           user: {
