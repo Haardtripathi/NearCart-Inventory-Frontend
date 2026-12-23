@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   ArrowRightLeft,
+  Banknote,
   Bike,
   BookOpen,
   Boxes,
   Building2,
+  CalendarCheck,
   ChevronDown,
   ChevronRight,
   FileText,
@@ -15,6 +17,7 @@ import {
   Package2,
   Percent,
   Ruler,
+  Scale,
   Settings,
   ShieldCheck,
   ShoppingBag,
@@ -33,6 +36,9 @@ import { LanguageSwitcher } from '@/components/language/LanguageSwitcher'
 import { NotificationBell } from '@/components/notifications/NotificationBell'
 import { BreadcrumbTrail, LoadingState } from '@/components/common'
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, OptionSelect, Sheet, SheetContent } from '@/components/ui'
+import { GoodsPrompt } from '@/features/goods-payments/GoodsPrompt'
+import { useHasDriverMoney, useOpenGoodsPaymentsQuery } from '@/features/goods-payments/goods-payments.api'
+import { useGoodsDisputesQuery } from '@/features/goods-payments/driver-cash.api'
 import { useMyOrganizationsQuery } from '@/features/organizations/organizations.api'
 import { usePageVisibilityQuery } from '@/features/organizations/pageVisibility.api'
 import { useAuth } from '@/hooks/useAuth'
@@ -52,6 +58,8 @@ interface NavigationItem {
    * Balances + Inventory Ledger both map to "inventory") so they hide/show together.
    */
   visibilityKey?: string
+  /** Drivers paying shops for the goods: hidden while there is nothing of it (or on an older backend). */
+  onlyWith?: 'driverMoney' | 'driverCash'
 }
 
 interface NavigationSection {
@@ -116,6 +124,7 @@ const navigationSections: NavigationSection[] = [
       { to: '/purchases', label: 'Purchases', translationKey: 'purchases', icon: ShoppingBag, visibilityKey: 'purchases' },
       { to: '/sales-orders', label: 'Sales Orders', translationKey: 'salesOrders', icon: ShoppingCart, visibilityKey: 'salesOrders' },
       { to: '/order-cases', label: 'Customer Reports', icon: MessageSquareWarning, requiresAnyRole: ['SUPER_ADMIN', 'ORG_ADMIN', 'MANAGER'], visibilityKey: 'salesOrders' },
+      { to: '/driver-money', label: 'Money with drivers', translationKey: 'driverMoney', icon: Banknote, onlyWith: 'driverMoney' },
       { to: '/stock-transfers', label: 'Stock Transfers', translationKey: 'stockTransfers', icon: ArrowRightLeft, visibilityKey: 'stockTransfers' },
       { to: '/branches', label: 'Branches', translationKey: 'branches', icon: Store, visibilityKey: 'branches' },
       { to: '/shop-drivers', label: 'Shop Drivers', icon: Bike, requiresAnyRole: ['SUPER_ADMIN', 'ORG_ADMIN', 'MANAGER'] },
@@ -131,6 +140,8 @@ const navigationSections: NavigationSection[] = [
       { to: '/platform/organizations', label: 'Platform Organizations', translationKey: 'platformOrganizations', icon: Globe, requiresRole: 'SUPER_ADMIN' },
       { to: '/platform/order-cases', label: 'Reports for NearCart', icon: MessageSquareWarning, requiresRole: 'SUPER_ADMIN' },
       { to: '/platform/chat-reports', label: 'Chat Reports', icon: MessageSquareWarning, requiresRole: 'SUPER_ADMIN' },
+      { to: '/platform/driver-disputes', label: 'Disputes', translationKey: 'driverDisputes', icon: Scale, requiresRole: 'SUPER_ADMIN', onlyWith: 'driverCash' },
+      { to: '/platform/driver-weeks', label: 'Driver weeks', translationKey: 'driverWeeks', icon: CalendarCheck, requiresRole: 'SUPER_ADMIN', onlyWith: 'driverCash' },
       { to: '/drivers', label: 'Drivers', translationKey: 'drivers', icon: Bike, requiresRole: 'SUPER_ADMIN' },
       { to: '/settings', label: 'Settings', translationKey: 'settings', icon: Settings },
     ],
@@ -331,6 +342,33 @@ const routeMeta: RouteMeta[] = [
     descriptionDefault: 'Customer reports that need a decision from NearCart.',
   },
   {
+    match: /^\/driver-money/,
+    titleDefault: 'Money with drivers',
+    titleNs: 'goodsPayments',
+    titleKey: 'pageTitle',
+    descriptionDefault: 'Drivers pay you for the goods, and get it back when an order is not delivered.',
+    descriptionNs: 'goodsPayments',
+    descriptionKey: 'pageDescription',
+  },
+  {
+    match: /^\/platform\/driver-disputes/,
+    titleDefault: 'Disputes',
+    titleNs: 'driverCash',
+    titleKey: 'disputes.title',
+    descriptionDefault: 'Shops and drivers that do not agree about a payment.',
+    descriptionNs: 'driverCash',
+    descriptionKey: 'disputes.description',
+  },
+  {
+    match: /^\/platform\/driver-weeks/,
+    titleDefault: 'Driver weeks',
+    titleNs: 'driverCash',
+    titleKey: 'weeks.title',
+    descriptionDefault: 'What drivers collected, earned, and who pays whom.',
+    descriptionNs: 'driverCash',
+    descriptionKey: 'weeks.description',
+  },
+  {
     match: /^\/order-cases/,
     titleDefault: 'Customer Reports',
     descriptionDefault: 'Problems customers reported about their orders.',
@@ -484,12 +522,20 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
     [pathname],
   )
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({})
+  const openMoney = useOpenGoodsPaymentsQuery().data?.items
+  const disputes = useGoodsDisputesQuery(1).data
+  const available = { driverMoney: useHasDriverMoney(), driverCash: Boolean(disputes) }
+  const waitingCounts: Record<string, number | undefined> = {
+    '/driver-money': openMoney?.filter((item) => item.todo === 'ANSWER' || item.todo === 'GIVE_BACK').length,
+    '/platform/driver-disputes': disputes?.pagination.totalItems,
+  }
 
   return (
     <nav className="space-y-1">
       {navigationSections.map((section) => {
         const visibleItems = section.items.filter(
-          (item) => canAccessNavigationItem(item, currentUserRole) && isNavigationItemVisible(item, enabledPages),
+          (item) =>
+            canAccessNavigationItem(item, currentUserRole) && isNavigationItemVisible(item, enabledPages) && (!item.onlyWith || available[item.onlyWith]),
         )
 
         if (visibleItems.length === 0) {
@@ -533,6 +579,9 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
                     >
                       <Icon className={active ? 'h-4 w-4 text-sidebar-primary' : 'h-4 w-4 text-sidebar-muted'} />
                       <span className="truncate">{getNavigationLabel(item, t)}</span>
+                      {waitingCounts[item.to] ? (
+                        <span className="ml-auto rounded-full bg-rose-600 px-2 py-0.5 text-xs font-bold text-white">{waitingCounts[item.to]}</span>
+                      ) : null}
                     </Link>
                   )
                 })}
@@ -839,6 +888,7 @@ export function AppShell() {
               <Outlet />
               {/* New pages open at the top; back returns to where you were. */}
               <ScrollRestoration />
+              <GoodsPrompt />
             </div>
           </main>
 

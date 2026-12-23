@@ -194,6 +194,8 @@ export interface Branch extends LocalizedRecord {
   shopPhotoNameMatch?: Nullable<boolean>
   shopPhotoPlaceLocationMatch?: Nullable<boolean>
   shopPhotoVerificationReasons?: Nullable<string[]>
+  /** Whether this branch's own drivers pay for the goods at pickup. Missing on an older backend. */
+  ownDriverPaysAtPickup?: boolean
 }
 
 export interface BranchSummary {

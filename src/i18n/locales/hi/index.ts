@@ -1,3 +1,5 @@
+import { driverCash, goodsPayments } from './goods-payments'
+
 export const hi = {
   common: {
     appName: 'नियरकार्ट इन्वेंटरी',
@@ -271,6 +273,9 @@ export const hi = {
     auditLogs: 'ऑडिट लॉग्स',
     platformOrganizations: 'प्लेटफ़ॉर्म संगठन',
     drivers: 'ड्राइवर',
+    driverMoney: 'ड्राइवरों के साथ पैसे',
+    driverDisputes: 'विवाद',
+    driverWeeks: 'ड्राइवरों के हफ़्ते',
     settings: 'सेटिंग्स',
     logout: 'लॉग आउट',
   },
@@ -1120,4 +1125,6 @@ export const hi = {
     restrictedDescription: 'क्रॉस-ऑर्गनाइज़ेशन गतिविधि केवल प्लेटफ़ॉर्म सुपर एडमिन ही देख सकता है।',
     loadFailedDescription: 'प्लेटफ़ॉर्म संगठन ओवरव्यू लोड नहीं हो सका। हो सकता है बैकएंड एंडपॉइंट अभी उपलब्ध न हो।',
   },
+  goodsPayments,
+  driverCash,
 } as const

@@ -1,3 +1,5 @@
+import { driverCash, goodsPayments } from './goods-payments'
+
 export const en = {
   common: {
     appName: 'NearCart Inventory',
@@ -271,6 +273,9 @@ export const en = {
     auditLogs: 'Audit Logs',
     platformOrganizations: 'Platform Organizations',
     drivers: 'Drivers',
+    driverMoney: 'Money with drivers',
+    driverDisputes: 'Disputes',
+    driverWeeks: 'Driver weeks',
     settings: 'Settings',
     logout: 'Log out',
   },
@@ -1130,4 +1135,6 @@ export const en = {
     restrictedDescription: 'Only the platform super admin can view cross-organization activity.',
     loadFailedDescription: 'The platform organizations overview could not be loaded. The backend endpoint may not be available yet.',
   },
+  goodsPayments,
+  driverCash,
 } as const

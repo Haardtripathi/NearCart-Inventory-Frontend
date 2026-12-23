@@ -206,6 +206,24 @@ export const router = createBrowserRouter([
             },
           },
           {
+            path: 'driver-money',
+            lazy: async () => ({
+              Component: (await import('@/pages/goods-payments/DriverMoneyPage')).DriverMoneyPage,
+            }),
+          },
+          {
+            path: 'platform/driver-disputes',
+            lazy: async () => ({
+              Component: (await import('@/pages/goods-payments/GoodsDisputesPage')).GoodsDisputesPage,
+            }),
+          },
+          {
+            path: 'platform/driver-weeks',
+            lazy: async () => ({
+              Component: (await import('@/pages/goods-payments/DriverWeeksPage')).DriverWeeksPage,
+            }),
+          },
+          {
             path: 'platform/chat-reports',
             lazy: async () => ({
               Component: (await import('@/pages/order-cases/ChatReportsPage')).ChatReportsPage,

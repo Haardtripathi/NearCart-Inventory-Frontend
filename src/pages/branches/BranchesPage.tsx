@@ -48,6 +48,7 @@ const branchSchema = z.object({
   latitude: optionalCoordinate(-90, 90),
   longitude: optionalCoordinate(-180, 180),
   isActive: z.boolean().default(true),
+  ownDriverPaysAtPickup: z.boolean().optional(),
 })
 
 // Explicit input/output split needed because `optionalCoordinate` is a `z.preprocess` schema:
@@ -96,6 +97,7 @@ export function BranchesPage() {
   const watchedLatitude = typeof watchedLatitudeRaw === 'number' ? watchedLatitudeRaw : undefined
   const watchedLongitude = typeof watchedLongitudeRaw === 'number' ? watchedLongitudeRaw : undefined
 
+  const ownDriverPays = useWatch({ control: form.control, name: 'ownDriverPaysAtPickup' })
   const selectedCountry = useWatch({ control: form.control, name: 'country' })
   const selectedState = useWatch({ control: form.control, name: 'state' })
 
@@ -116,6 +118,7 @@ export function BranchesPage() {
       country: '',
       postalCode: '',
       isActive: true,
+      ownDriverPaysAtPickup: undefined,
     })
     setIsDialogOpen(true)
   }
@@ -137,6 +140,7 @@ export function BranchesPage() {
       latitude: branch.latitude ?? '',
       longitude: branch.longitude ?? '',
       isActive: branch.isActive,
+      ownDriverPaysAtPickup: branch.ownDriverPaysAtPickup,
     })
     setIsDialogOpen(true)
   }
@@ -245,6 +249,16 @@ export function BranchesPage() {
                 onCheckedChange={(checked) => form.setValue('isActive', checked, { shouldDirty: true })}
               />
             </div>
+            {editingBranch && ownDriverPays !== undefined ? (
+              <div className="md:col-span-2">
+                <CheckboxField
+                  checked={ownDriverPays}
+                  label={t('goodsPayments:branchSetting.label')}
+                  description={t(ownDriverPays ? 'goodsPayments:branchSetting.on' : 'goodsPayments:branchSetting.off')}
+                  onCheckedChange={(checked) => form.setValue('ownDriverPaysAtPickup', checked, { shouldDirty: true })}
+                />
+              </div>
+            ) : null}
             <div className="md:col-span-2">
               <DisclosurePanel
                 title="Contact and address details"

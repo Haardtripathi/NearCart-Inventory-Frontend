@@ -40,6 +40,8 @@ void i18n
       'settings',
       'validation',
       'platform',
+      'goodsPayments',
+      'driverCash',
     ],
     detection: {
       order: ['localStorage', 'navigator', 'htmlTag'],

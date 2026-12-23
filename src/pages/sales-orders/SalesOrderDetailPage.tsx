@@ -19,11 +19,14 @@ import { useOwnDriverPickerQuery, useVerifiedDriversQuery } from '@/features/dri
 import { PhotoItemsPanel } from '@/features/sales-orders/PhotoItems'
 import { PartialFulfilmentDialog, PartialFulfilmentSummary } from '@/features/sales-orders/PartialFulfilment'
 import { COMBINED_DELIVERY_NOTE, dispatchHoldText, useNow } from '@/features/sales-orders/delivery-batching'
+import { useOpenGoodsPaymentsQuery } from '@/features/goods-payments/goods-payments.api'
+import { customerPaymentLabel, giveBackNote, moneyOfOrder, rupees } from '@/features/goods-payments/goods-payments.logic'
+import { GoodsPaymentCard } from '@/features/goods-payments/GoodsPaymentCard'
 import { DeliveryChips } from '@/features/sales-orders/DeliveryChips'
 import { driverStatusText } from '@/features/sales-orders/driver-status'
 import { CurrencyText, QuantityText } from '@/components/inventory/selectors'
-import { DataTable, DetailGrid, DetailItem, EmptyState, ErrorState, InlineNotice, LoadingState, PageHeader, SectionCard, StatusBadge } from '@/components/common'
-import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input, OptionSelect } from '@/components/ui'
+import { ConfirmDialog, DataTable, DetailGrid, DetailItem, EmptyState, ErrorState, InlineNotice, LoadingState, PageHeader, SectionCard, StatusBadge } from '@/components/common'
+import { Badge, Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input, OptionSelect } from '@/components/ui'
 import { usePermissions } from '@/hooks/usePermissions'
 import { formatDateTime, parseApiError } from '@/lib/utils'
 import type { SalesOrder } from '@/types/inventory'
@@ -31,6 +34,9 @@ import { OrderChats } from '@/features/chat/OrderChats'
 
 export function SalesOrderDetailPage() {
   const { t } = useTranslation('orders')
+  const { t: tMoney } = useTranslation('goodsPayments')
+  const openMoney = useOpenGoodsPaymentsQuery().data?.items
+  const [cancelOpen, setCancelOpen] = useState(false)
   const { id } = useParams()
   const permissions = usePermissions()
   const [rejectOpen, setRejectOpen] = useState(false)
@@ -86,6 +92,19 @@ export function SalesOrderDetailPage() {
   const awaitingCustomer = order.status === 'PENDING' && partialState === 'AWAITING_CUSTOMER'
   // Photo items must be priced and answered before the order can be confirmed or revised.
   const addingItems = order.status === 'PENDING' && Boolean(order.addingItems)
+  const money = moneyOfOrder(order, openMoney)
+  const customerPays = customerPaymentLabel(tMoney, order)
+  // The driver already paid: cancelling or changing the driver means giving that back.
+  const giveBack = giveBackNote(tMoney, order)
+  const cancelOrder = async () => {
+    try {
+      await cancelMutation.mutateAsync(order.id)
+      toast.success('Order cancelled')
+      setCancelOpen(false)
+    } catch (error) {
+      toast.error(parseApiError(error).message || 'Could not cancel order')
+    }
+  }
   const photoItemsOpen = Boolean(order.photoItems) && order.photoItems?.state !== 'ANSWERED'
 
   return (
@@ -148,14 +167,7 @@ export function SalesOrderDetailPage() {
             ) : null}
             {/* A new order is rejected, not cancelled: two red buttons for one thing only confused. */}
             {permissions.canManageSalesOrderLifecycle && order.status !== 'PENDING' && order.status !== 'DRAFT' && order.status !== 'CANCELLED' && order.status !== 'REJECTED' && order.status !== 'DELIVERED' && order.status !== 'RETURNED' ? (
-              <Button variant="destructive" loading={cancelMutation.isPending} loadingText="Cancelling..." onClick={async () => {
-                try {
-                  await cancelMutation.mutateAsync(order.id)
-                  toast.success('Order cancelled')
-                } catch (error) {
-                  toast.error(parseApiError(error).message || 'Could not cancel order')
-                }
-              }}>
+              <Button variant="destructive" loading={cancelMutation.isPending} loadingText="Cancelling..." onClick={() => (giveBack ? setCancelOpen(true) : void cancelOrder())}>
                 Cancel
               </Button>
             ) : null}
@@ -188,15 +200,19 @@ export function SalesOrderDetailPage() {
         </InlineNotice>
       ) : null}
       <PhotoItemsPanel key={order.id} order={order} canPrice={permissions.canManageSalesOrderLifecycle && !addingItems} />
+      {money.map((entry) => (
+        <GoodsPaymentCard hasDriver={Boolean(order.assignedDriver)} key={entry.paymentId ?? 'current'} money={entry} />
+      ))}
       <OrderChats orderId={order.id} />
       <SectionCard title="Order summary" description="Customer, branch, payment, and totals.">
         <DetailGrid>
           <DetailItem label="Status" value={<StatusBadge value={order.status} />} />
           {order.rejectionReason ? <DetailItem label="Reason" value={order.rejectionReason} /> : null}
-          <DetailItem label="Payment" value={<StatusBadge value={order.paymentStatus} />} />
+          <DetailItem label="Payment" value={customerPays ? <Badge tone={customerPays.paid ? 'success' : 'warning'}>{customerPays.label}</Badge> : <StatusBadge value={order.paymentStatus} />} />
           <DetailItem label="Customer" value={order.customer?.name ?? 'Walk-in'} />
           <DetailItem label="Total" value={<CurrencyText value={order.total} />} />
         </DetailGrid>
+        {customerPays ? <p className="mt-3 text-sm text-slate-600">{tMoney('customer.note', { amount: rupees(order.goodsPayment?.amount) })}</p> : null}
         <DeliveryChips order={order} className="mt-4" />
         {order.combinedDelivery && !['REJECTED', 'CANCELLED', 'RETURNED', 'DELIVERED'].includes(order.status) ? (
           <InlineNotice className="mt-4">{COMBINED_DELIVERY_NOTE}</InlineNotice>
@@ -424,6 +440,7 @@ export function SalesOrderDetailPage() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
+            {replacing && giveBack ? <InlineNotice tone="warning">{giveBack}</InlineNotice> : null}
             {replacing ? (
               <label className="block space-y-1">
                 <span className="text-sm font-medium">Reason for changing driver</span>
@@ -536,6 +553,17 @@ export function SalesOrderDetailPage() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={cancelOpen}
+        onOpenChange={setCancelOpen}
+        title="Cancel this order?"
+        description={giveBack ?? undefined}
+        confirmLabel="Yes, cancel the order"
+        destructive
+        loading={cancelMutation.isPending}
+        onConfirm={() => void cancelOrder()}
+      />
 
       <Dialog open={rejectOpen} onOpenChange={setRejectOpen}>
         <DialogContent className="max-w-lg">

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Bell, Bike, Check, CircleX, MessageSquareWarning, PackageSearch, ShoppingCart, TriangleAlert } from 'lucide-react'
+import { Banknote, Bell, Bike, Check, CircleX, MessageSquareWarning, PackageSearch, ShoppingCart, TriangleAlert } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 
@@ -29,6 +29,8 @@ const NOTIFICATION_ICON_BY_TYPE: Record<string, { icon: LucideIcon; className: s
   ORDER_PARTIAL_RESPONSE: { icon: MessageSquareWarning, className: 'bg-amber-50 text-amber-600' },
   // The customer cancelled a pending app order — don't pack it. Opens the order like NEW_ORDER.
   ORDER_CUSTOMER_CANCELLED: { icon: CircleX, className: 'bg-rose-50 text-rose-600' },
+  // The driver paid, owes or gets money back. Opens the order.
+  GOODS_PAYMENT: { icon: Banknote, className: 'bg-amber-50 text-amber-700' },
 }
 
 function getNotificationVisual(type: string) {

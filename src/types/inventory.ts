@@ -208,11 +208,34 @@ export interface SalesOrder {
    * refuses Confirm; CUSTOMER_ACCEPTED means Confirm applies the reduced order.
    */
   partialFulfilment?: Nullable<PartialFulfilment>
+  /** What the current driver pays the shop for the goods. Null or missing: nothing to do with it. */
+  goodsPayment?: Nullable<GoodsPayment>
   createdAt: string
   updatedAt: string
 }
 
 export type DeliverySpeed = 'STANDARD' | 'SAVER'
+
+/** The driver's payment for the goods (backend modules/goods-payments): the driver pays the shop,
+ *  then keeps what the customer pays. `null` = no such payment, everything works as before. */
+export interface GoodsPayment {
+  paymentId: string | null
+  /** NONE = nothing to pay at pickup (paid online, or the shop's own driver). */
+  mode: 'AT_PICKUP' | 'AFTER_DELIVERY' | 'NONE'
+  amount: number
+  /** PAID = the driver says so, the shop has not answered yet. null with mode NONE. */
+  status: 'DUE' | 'PAID' | 'RECEIVED' | 'NOT_RECEIVED' | null
+  method: 'CASH' | 'UPI' | null
+  paidAt: string | null
+  answeredAt: string | null
+  /** Several orders paid in one go: `amount` is the whole handover, one answer counts for all. */
+  paidTogether: { amount: number; orders: number } | null
+  refund: {
+    status: 'DUE' | 'GIVEN' | 'RECEIVED' | 'DISPUTED'
+    amount: number
+    reason: 'NOT_DELIVERED' | 'CANCELLED' | 'DRIVER_CHANGED' | 'SHOP_DELIVERED' | null
+  } | null
+}
 
 export type PartialFulfilmentState = 'AWAITING_CUSTOMER' | 'CUSTOMER_ACCEPTED' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED'
 

@@ -7,11 +7,15 @@ import { Download, Plus } from 'lucide-react'
 import { fetchAllSalesOrdersForExport, useSalesOrdersQuery } from '@/features/sales-orders/sales-orders.api'
 import { dispatchHoldText, useNow } from '@/features/sales-orders/delivery-batching'
 import { WaitingReportsNotice } from '@/features/order-cases/WaitingReportsNotice'
+import { useOpenGoodsPaymentsQuery } from '@/features/goods-payments/goods-payments.api'
+import { customerPaymentLabel, moneyOfOrder } from '@/features/goods-payments/goods-payments.logic'
+import { OpenMoneyNotice } from '@/features/goods-payments/OpenMoneyNotice'
+import { OrderMoneyLines } from '@/features/goods-payments/OrderMoneyLines'
 import { DeliveryChips } from '@/features/sales-orders/DeliveryChips'
 import { driverStatusText } from '@/features/sales-orders/driver-status'
 import { BranchSelector, CurrencyText } from '@/components/inventory/selectors'
 import { DataTable, EmptyState, ErrorState, FilterBar, LoadingState, PageHeader, PaginationControls, SearchInput, StatusBadge } from '@/components/common'
-import { Button, OptionSelect } from '@/components/ui'
+import { Badge, Button, OptionSelect } from '@/components/ui'
 import { PAYMENT_STATUSES, SALES_ORDER_STATUSES, type PaymentStatus, type SalesOrderStatus } from '@/types/common'
 import { formatDateTime, parseApiError } from '@/lib/utils'
 import { exportRowsAsCsv } from '@/lib/csv-export'
@@ -19,6 +23,8 @@ import { getPaymentStatusLabel, getSalesOrderStatusLabel } from '@/lib/labels'
 
 export function SalesOrdersPage() {
   const { t } = useTranslation(['common', 'orders'])
+  const { t: tMoney } = useTranslation('goodsPayments')
+  const openMoney = useOpenGoodsPaymentsQuery().data?.items
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [branchId, setBranchId] = useState('')
@@ -100,6 +106,7 @@ export function SalesOrdersPage() {
         }
       />
       <WaitingReportsNotice />
+      <OpenMoneyNotice />
       <FilterBar className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <SearchInput value={search} onChange={(event) => {
           setPage(1)
@@ -168,7 +175,19 @@ export function SalesOrdersPage() {
                 )
               },
             },
-            { key: 'payment', header: 'Payment', render: (order) => <StatusBadge value={order.paymentStatus} /> },
+            {
+              key: 'payment',
+              header: 'Payment',
+              render: (order) => {
+                const customer = customerPaymentLabel(tMoney, order)
+                return (
+                  <div className="flex flex-col items-start gap-1.5">
+                    {customer ? <Badge tone={customer.paid ? 'success' : 'warning'}>{customer.label}</Badge> : <StatusBadge value={order.paymentStatus} />}
+                    <OrderMoneyLines money={moneyOfOrder(order, openMoney)} />
+                  </div>
+                )
+              },
+            },
             { key: 'total', header: 'Total', render: (order) => <CurrencyText value={order.total} /> },
             { key: 'createdAt', header: 'Created', render: (order) => formatDateTime(order.createdAt) },
           ]}
