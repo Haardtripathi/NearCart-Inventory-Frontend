@@ -236,6 +236,12 @@ export const router = createBrowserRouter([
             }),
           },
           {
+            path: 'master-catalog/cart',
+            lazy: async () => ({
+              Component: (await import('@/pages/master-catalog/CatalogCartPage')).CatalogCartPage,
+            }),
+          },
+          {
             path: 'master-catalog/items/:id',
             lazy: async () => ({
               Component: (await import('@/pages/master-catalog/MasterCatalogItemPage')).MasterCatalogItemPage,

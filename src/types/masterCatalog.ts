@@ -20,6 +20,8 @@ export interface MasterCatalogCategory extends LocalizedRecord {
   imageUrl?: Nullable<string>
   isActive: boolean
   translations?: TranslationInput[]
+  /** Items in this category and its subcategories. */
+  itemCount?: number
   children?: MasterCatalogCategory[]
   parent?: Nullable<MasterCatalogCategory>
 }
@@ -42,6 +44,7 @@ export interface MasterCatalogVariantTemplate extends LocalizedRecord {
   isDefault: boolean
   isActive: boolean
   sortOrder: number
+  imageUrl?: Nullable<string>
   translations?: VariantTranslationInput[]
 }
 
@@ -72,6 +75,66 @@ export interface MasterCatalogItem extends LocalizedRecord {
   variantTemplates: MasterCatalogVariantTemplate[]
   alreadyImportedProductId?: Nullable<string>
   importable?: boolean
+  /** Null when this shop doesn't sell the item yet; otherwise the sizes it already has. */
+  inShop?: Nullable<{ productId: string; variantTemplateIds: string[] }>
+}
+
+export interface MasterCatalogBrand {
+  name: string
+  displayName?: Nullable<string>
+  logoUrl?: Nullable<string>
+  itemCount: number
+}
+
+export interface MasterCatalogBarcodeResult {
+  item: Nullable<MasterCatalogItem>
+  variantTemplateId: Nullable<string>
+  /** The shop's own product with this barcode, from the catalog or not. */
+  shopVariant: Nullable<{ productId: string; variantId: string; name: string }>
+}
+
+/** One size waiting to be added to the shop. The four amounts are exactly what was typed. */
+export interface CatalogCartLine {
+  /** `${masterItemId}:${variantTemplateId}` */
+  key: string
+  masterItemId: string
+  /** Null only for items that have no sizes. */
+  variantTemplateId: string | null
+  itemName: string
+  sizeName: string | null
+  brand: string | null
+  imageUrl: string | null
+  sellingPrice: string
+  mrp: string
+  costPrice: string
+  openingStock: string
+  /** "kg", "l"… for things sold loose; null when stock is counted in packs. */
+  stockUnit: string | null
+  /** Why the server refused this line last time. Cleared as soon as the line is edited. */
+  failure?: string
+}
+
+export interface CatalogImportLine {
+  masterItemId: string
+  variantTemplateId: string | null
+  sellingPrice: number
+  mrp: number | null
+  costPrice: number | null
+  openingStock: number
+}
+
+export interface CatalogImportResponse {
+  added: number
+  skipped: number
+  failed: number
+  results: Array<{
+    masterItemId: string
+    variantTemplateId: string | null
+    status: 'ADDED' | 'ALREADY_IN_SHOP' | 'FAILED'
+    productId: string | null
+    variantId: string | null
+    reason: string | null
+  }>
 }
 
 export interface MasterCatalogCategoryPayload {

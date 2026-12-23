@@ -3,7 +3,7 @@ import { Controller, useFieldArray, useForm, useWatch, type Control } from 'reac
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from 'react-hot-toast'
 import { Trash2 } from 'lucide-react'
 
@@ -383,6 +383,7 @@ export function ProductFormPage() {
   const [removedVariantIds, setRemovedVariantIds] = useState<string[]>([])
   const [openedTranslationKeys, setOpenedTranslationKeys] = useState<Record<string, boolean>>({})
   const [dismissedTranslationKeys, setDismissedTranslationKeys] = useState<Record<string, boolean>>({})
+  const [searchParams] = useSearchParams()
   const productQuery = useProductQuery(id)
   const categoryOptions = useCategoryOptions(t('uncategorized', { ns: 'common' }))
   const unitsQuery = useUnitsQuery()
@@ -415,7 +416,8 @@ export function ProductFormPage() {
       imageUrl: '',
       tags: '',
       translations: [],
-      variants: [createDefaultVariant()],
+      // A barcode the catalog doesn't know comes along from there (?barcode=…).
+      variants: [{ ...createDefaultVariant(), barcode: searchParams.get('barcode') ?? '' }],
     },
   })
 
