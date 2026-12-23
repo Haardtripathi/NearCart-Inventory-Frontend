@@ -164,6 +164,13 @@ const routeMeta: RouteMeta[] = [
     descriptionDefault: 'Review platform catalog metadata, variant templates, and import readiness.',
   },
   {
+    match: /^\/master-catalog\/cart$/,
+    titleDefault: 'Prices and stock',
+    titleNs: 'masterCatalog',
+    titleKey: 'cart.title',
+    descriptionDefault: 'Set your price and stock, then add everything to your shop.',
+  },
+  {
     match: /^\/master-catalog(\/.*)?$/,
     titleDefault: 'Master Catalog',
     titleNs: 'masterCatalog',

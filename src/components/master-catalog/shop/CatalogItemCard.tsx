@@ -48,7 +48,7 @@ export const CatalogItemCard = memo(function CatalogItemCard({
         onClick={() => onOpen(item)}
         className="flex flex-1 cursor-pointer flex-col rounded-md text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15"
       >
-        <CatalogPhoto src={item.defaultImageUrl ?? sizes[0]?.imageUrl} name={name} className="aspect-square w-full" />
+        <CatalogPhoto src={item.defaultImageUrl ?? sizes[0]?.imageUrl} name={name} className="aspect-square w-full sm:aspect-[5/4]" />
         {item.defaultBrandName ? (
           <span className="mt-3 text-xs font-semibold text-slate-500">{item.defaultBrandName}</span>
         ) : (

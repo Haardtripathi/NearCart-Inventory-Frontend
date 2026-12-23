@@ -191,12 +191,17 @@ export function ProductsPage() {
               title={t('noProductsTitle')}
               description={t('noProductsDescription')}
               action={permissions.canManageProducts ? (
-                <Button asChild>
-                  <Link to="/products/new">
-                    <Plus className="h-4 w-4" />
-                    {t('addProduct')}
-                  </Link>
-                </Button>
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Button asChild>
+                    <Link to="/master-catalog">{t('importFromMaster')}</Link>
+                  </Button>
+                  <Button asChild variant="outline">
+                    <Link to="/products/new">
+                      <Plus className="h-4 w-4" />
+                      {t('addProduct')}
+                    </Link>
+                  </Button>
+                </div>
               ) : undefined}
             />
           }

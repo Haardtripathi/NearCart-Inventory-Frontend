@@ -187,7 +187,7 @@ export function CatalogShopPage() {
         <>
           {shopType.industryId ? (
             <OptionSelect
-              className="w-auto min-w-[180px]"
+              className="sm:w-auto sm:min-w-[180px]"
               value={shopType.industryId}
               onValueChange={(value) => {
                 shopType.choose(value)
@@ -198,7 +198,7 @@ export function CatalogShopPage() {
             />
           ) : null}
           {canAdd ? (
-            <Button asChild variant={lines.length > 0 ? 'default' : 'outline'} className="h-11">
+            <Button asChild variant={lines.length > 0 ? 'default' : 'outline'} className="h-11 max-sm:hidden">
               <Link to="/master-catalog/cart">
                 <ShoppingBasket className="h-4 w-4" />
                 {t('cart.title')}
@@ -302,7 +302,7 @@ export function CatalogShopPage() {
       {itemsQuery.isError && items.length === 0 ? (
         <ErrorState description={parseApiError(itemsQuery.error).message} onRetry={() => void itemsQuery.refetch()} />
       ) : itemsQuery.isLoading ? (
-        <div className={GRID}>{Array.from({ length: 10 }, (_, key) => <Skeleton key={key} className="h-72" />)}</div>
+        <div className={GRID}>{Array.from({ length: 12 }, (_, key) => <Skeleton key={key} className="h-72" />)}</div>
       ) : items.length === 0 ? (
         <EmptyState
           title={t('shop.nothingFound')}
@@ -391,7 +391,7 @@ export function CatalogShopPage() {
   )
 }
 
-const GRID = 'grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5'
+const GRID = 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6'
 
 function CategoryChips({
   categories,

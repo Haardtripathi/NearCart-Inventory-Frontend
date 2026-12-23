@@ -53,6 +53,12 @@ export const CartLineRow = memo(function CartLineRow({
         line.failure || (problem && !missing) ? 'border-rose-300' : missing ? 'border-amber-300' : 'border-slate-200',
       )}
     >
+      {line.failure ? (
+        <p className="mb-3 flex items-center gap-2 rounded-md bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          {line.failure}
+        </p>
+      ) : null}
       <div className={cn('relative', CART_GRID)}>
         <div className="flex min-w-0 items-center gap-3 pr-10 md:pr-0">
           <CatalogPhoto src={line.imageUrl} name={line.itemName} className="h-14 w-14 shrink-0" />
@@ -110,12 +116,6 @@ export const CartLineRow = memo(function CartLineRow({
           <Trash2 className="h-4 w-4" />
         </Button>
       </div>
-      {line.failure ? (
-        <p className="mt-3 flex items-center gap-2 rounded-md bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          {line.failure}
-        </p>
-      ) : null}
     </li>
   )
 })
