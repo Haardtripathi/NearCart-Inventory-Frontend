@@ -184,6 +184,7 @@ export interface SalesOrder {
   pickupPhotoAt?: Nullable<string>
   /** Every photo of the step, the single ones included. Null = there is only the single one. */
   pickupPhotoUrls?: Nullable<string[]>
+  pickupPackageProof?: Nullable<{ packageCount: number; packages: Array<{ number: number; photoIndexes: number[] }> }>
   deliveryProofPhotoUrls?: Nullable<string[]>
   deliveryProofPhotoUrl?: Nullable<string>
   deliveryProofPhotoAt?: Nullable<string>

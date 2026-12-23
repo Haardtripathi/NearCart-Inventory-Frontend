@@ -130,6 +130,7 @@ const navigationSections: NavigationSection[] = [
       { to: '/users', label: 'Users', icon: Users, requiresAnyRole: ['SUPER_ADMIN', 'ORG_ADMIN'], visibilityKey: 'users' },
       { to: '/platform/organizations', label: 'Platform Organizations', translationKey: 'platformOrganizations', icon: Globe, requiresRole: 'SUPER_ADMIN' },
       { to: '/platform/order-cases', label: 'Reports for NearCart', icon: MessageSquareWarning, requiresRole: 'SUPER_ADMIN' },
+      { to: '/platform/chat-reports', label: 'Chat Reports', icon: MessageSquareWarning, requiresRole: 'SUPER_ADMIN' },
       { to: '/drivers', label: 'Drivers', translationKey: 'drivers', icon: Bike, requiresRole: 'SUPER_ADMIN' },
       { to: '/settings', label: 'Settings', translationKey: 'settings', icon: Settings },
     ],

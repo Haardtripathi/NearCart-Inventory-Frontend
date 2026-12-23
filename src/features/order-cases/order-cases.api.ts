@@ -7,6 +7,10 @@ import { useAuthStore } from '@/store/auth.store'
 export type Desk = 'shop' | 'admin'
 
 export interface OrderCase {
+  bagDetails?: { received: number; seal: 'INTACT' | 'OPEN' | 'DAMAGED' | 'UNKNOWN' } | null
+  assignment?: { agent: { id: string; fullName: string } | null; revision: number; canAssign: boolean }
+  evidenceHold?: { reason: string | null; revision: number }
+  privateNotes?: Array<{ id: string; authorName: string | null; text: string; createdAt: string }>
   id: string
   title: string
   status: 'WAITING_SHOP' | 'WAITING_ADMIN' | 'WAITING_CUSTOMER' | 'CLOSED'
@@ -47,22 +51,45 @@ export interface OrderCase {
 const base = (desk: Desk) => (desk === 'admin' ? '/platform/order-cases' : '/order-cases')
 const key = (desk: Desk) => ['order-cases', desk] as const
 
-export function useOrderCasesQuery(desk: Desk, open = true, enabled = true) {
+export interface CaseFilters {
+  owner?: 'mine' | 'unassigned'
+  status?: OrderCase['status']
+  kind?: string
+  olderThanHours?: number
+  orderNumber?: string
+}
+
+export function useOrderCasesQuery(desk: Desk, open = true, enabled = true, filters: CaseFilters = {}, caseId?: string) {
   const organizationId = useAuthStore((state) => state.activeOrganizationId)
   return useQuery({
-    queryKey: [...key(desk), desk === 'shop' ? organizationId : null, open],
-    queryFn: async () => unwrapResponse<{ waiting: number; items: OrderCase[] }>(api.get(base(desk), { params: { open } })),
+    queryKey: [...key(desk), desk === 'shop' ? organizationId : null, open, filters, caseId],
+    queryFn: async () => {
+      if (caseId) {
+        const item = await unwrapResponse<OrderCase>(api.get(`${base(desk)}/${encodeURIComponent(caseId)}`));
+        return { waiting: 0, items: [item] };
+      }
+      return unwrapResponse<{ waiting: number; items: OrderCase[] }>(api.get(base(desk), { params: { open, ...filters } }));
+    },
     enabled: enabled && (desk === 'admin' || Boolean(organizationId)),
     refetchInterval: 20_000,
     refetchOnWindowFocus: true,
   })
 }
 
+export function useCaseAgentsQuery() {
+  return useQuery({
+    queryKey: ['support-case-agents'],
+    queryFn: () => unwrapResponse<{ selfId: string; items: Array<{ id: string; fullName: string }> }>(api.get('/platform/order-cases/agents')),
+  })
+}
+
 export function useOrderCaseMutation(desk: Desk, caseId: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (input: { action: 'messages'; body: { clientId: string; text: string } } | { action: 'decide'; body: { paybackAmount: number; note: string } }) =>
-      unwrapResponse<OrderCase>(api.post(`${base(desk)}/${caseId}/${input.action}`, input.body)),
+    mutationFn: (input: { action: 'messages' | 'private-notes'; body: { clientId: string; text: string } } | { action: 'decide'; body: { paybackAmount: number; note: string } } | { action: 'assignment'; body: { agentId: string | null; expectedRevision: number } } | { action: 'evidence-hold'; body: { hold: boolean; reason: string; expectedRevision: number } }) =>
+      unwrapResponse<OrderCase>(input.action === 'assignment' || input.action === 'evidence-hold'
+        ? api.patch(`${base(desk)}/${caseId}/${input.action}`, input.body)
+        : api.post(`${base(desk)}/${caseId}/${input.action}`, input.body)),
     onSettled: () => queryClient.invalidateQueries({ queryKey: key(desk) }),
   })
 }

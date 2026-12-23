@@ -132,6 +132,40 @@ function mergeMessages(current: ChatMessage[], more: ChatMessage[]) {
   return [...bySeq.values()].sort((a, b) => a.seq - b.seq)
 }
 
+function ReportMessage({ endpoint }: { endpoint: string }) {
+  const [reason, setReason] = useState('')
+  const [sending, setSending] = useState(false)
+  const [reported, setReported] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    if (sending || !reason.trim()) return
+    setSending(true)
+    setError(null)
+    try {
+      await post(endpoint, { reason: reason.trim() })
+      setReported(true)
+    } catch (failure) {
+      setError(parseApiError(failure).message)
+    } finally {
+      setSending(false)
+    }
+  }
+
+  if (reported) return <p className="order-chats__note" role="status">Reported to NearCart support.</p>
+  return (
+    <details className="order-chats__report">
+      <summary>Report message</summary>
+      <form className="order-chats__form" onSubmit={submit}>
+        <input aria-label="Reason for reporting" maxLength={500} onChange={(event) => setReason(event.target.value)} placeholder="Reason for reporting" value={reason} />
+        <button disabled={sending || !reason.trim()} type="submit">{sending ? 'Sending…' : 'Send report'}</button>
+      </form>
+      {error ? <p className="order-chats__error" role="alert">{error}</p> : null}
+    </details>
+  )
+}
+
 function ChatThread({ orderId, room, onRead }: { orderId: string; room: string; onRead: () => Promise<void> }) {
   const [chat, setChat] = useState<OrderChat | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -248,6 +282,7 @@ function ChatThread({ orderId, room, onRead }: { orderId: string; room: string; 
               {formatTime(message.createdAt)}
               {message === lastMine && chat.seenSeq >= message.seq ? ' · Seen' : ''}
             </span>
+            {!message.mine ? <ReportMessage endpoint={`${base(orderId)}/${encodeURIComponent(room)}/messages/${encodeURIComponent(message.id)}/report`} /> : null}
           </div>
         ))}
         {pending.map((item) => (

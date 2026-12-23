@@ -41,6 +41,7 @@ export function SalesOrderDetailPage() {
   const [readyOpen, setReadyOpen] = useState(false)
   /** Set when the driver dialog is replacing the current driver, not marking the order ready. */
   const [replacing, setReplacing] = useState<SalesOrder['driverReplacement']>(null)
+  const [replacementReason, setReplacementReason] = useState('')
   const [readyMode, setReadyMode] = useState<'NEARCART' | 'OWN_DRIVER'>('NEARCART')
   const [readyDriverId, setReadyDriverId] = useState('')
   const proposeMutation = useProposePartialSalesOrderMutation()
@@ -337,11 +338,15 @@ export function SalesOrderDetailPage() {
                 setReadyMode('NEARCART')
                 setReadyDriverId('')
                 setReplacing(order.driverReplacement ?? null)
+                setReplacementReason('')
                 setReadyOpen(true)
               }}
             >
               Change driver
             </Button>
+          ) : null}
+          {order.pickupPackageProof ? (
+            <p className="mt-3 text-sm text-slate-600">Packages collected: {order.pickupPackageProof.packageCount}</p>
           ) : null}
           {order.pickupPhotoUrl || order.deliveryProofPhotoUrl ? (
             <div className="mt-4 flex flex-wrap gap-4">
@@ -355,6 +360,9 @@ export function SalesOrderDetailPage() {
                       <img src={url} alt={title} className="h-36 w-48 rounded-lg border border-slate-200 object-cover" />
                       <span className="mt-1 block text-xs text-slate-500">
                         {title}{urls.length > 1 ? ` ${index + 1} of ${urls.length}` : ''}{at ? ` · ${formatDateTime(at)}` : ''}
+                        {title === 'Pickup photo' && order.pickupPackageProof?.packages.some(({ photoIndexes }) => photoIndexes.includes(index))
+                          ? ` · Packages ${order.pickupPackageProof.packages.filter(({ photoIndexes }) => photoIndexes.includes(index)).map(({ number }) => number).join(', ')}`
+                          : ''}
                       </span>
                     </a>
                   ) : null,
@@ -416,6 +424,19 @@ export function SalesOrderDetailPage() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
+            {replacing ? (
+              <label className="block space-y-1">
+                <span className="text-sm font-medium">Reason for changing driver</span>
+                <textarea
+                  className="w-full rounded-lg border border-slate-200 p-2 text-sm"
+                  value={replacementReason}
+                  onChange={(event) => setReplacementReason(event.target.value)}
+                  maxLength={240}
+                  rows={2}
+                  required
+                />
+              </label>
+            ) : null}
             {([
               ['NEARCART', 'NearCart driver', 'The nearest free driver is assigned automatically.'],
               ['OWN_DRIVER', 'My own driver', "Pick one of this branch's drivers. If they decline, you'll be asked to choose again."],
@@ -477,7 +498,7 @@ export function SalesOrderDetailPage() {
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => setReadyOpen(false)}>Cancel</Button>
               <Button
-                disabled={readyMode === 'OWN_DRIVER' && !readyDriverId}
+                disabled={Boolean(replacing && !replacementReason.trim()) || (readyMode === 'OWN_DRIVER' && !readyDriverId)}
                 loading={markReadyMutation.isPending || replaceDriverMutation.isPending}
                 loadingText={replacing ? 'Changing driver...' : 'Marking ready...'}
                 onClick={async () => {
@@ -488,7 +509,7 @@ export function SalesOrderDetailPage() {
                       ...(readyMode === 'OWN_DRIVER' ? { driverId: readyDriverId } : {}),
                     }
                     const updated = replacing
-                      ? await replaceDriverMutation.mutateAsync({ ...choice, ...replacing })
+                      ? await replaceDriverMutation.mutateAsync({ ...choice, ...replacing, reason: replacementReason.trim() })
                       : await markReadyMutation.mutateAsync(choice)
                     const done = replacing ? 'Driver removed' : 'Order ready'
                     toast.success(

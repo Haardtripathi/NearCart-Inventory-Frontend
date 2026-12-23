@@ -245,7 +245,7 @@ export function useDispatchSalesOrderMutation() {
 export function useReplaceSalesOrderDriverMutation() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, ...body }: { id: string; dispatchMode: 'NEARCART' | 'OWN_DRIVER'; driverId?: string } & NonNullable<SalesOrder['driverReplacement']>) =>
+    mutationFn: ({ id, ...body }: { id: string; dispatchMode: 'NEARCART' | 'OWN_DRIVER'; driverId?: string; reason?: string } & NonNullable<SalesOrder['driverReplacement']>) =>
       unwrapResponse<SalesOrder>(api.post(`/sales-orders/${id}/replace-driver`, body)),
     onSettled: async (_data, _error, { id }) => {
       await Promise.all([

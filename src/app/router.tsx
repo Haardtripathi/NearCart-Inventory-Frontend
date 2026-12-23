@@ -206,6 +206,12 @@ export const router = createBrowserRouter([
             },
           },
           {
+            path: 'platform/chat-reports',
+            lazy: async () => ({
+              Component: (await import('@/pages/order-cases/ChatReportsPage')).ChatReportsPage,
+            }),
+          },
+          {
             path: 'stock-transfers',
             lazy: async () => ({
               Component: (await import('@/pages/stock-transfers/StockTransfersPage')).StockTransfersPage,

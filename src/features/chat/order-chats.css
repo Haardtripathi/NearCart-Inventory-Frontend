@@ -25,3 +25,6 @@
 .order-chats__form input { min-width: 0; flex: 1; height: 46px; border: 1px solid #d3d8de; border-radius: 23px; background: #fff; padding: 0 16px; color: inherit; font: inherit; font-size: 16px; }
 .order-chats__form button { height: 46px; border: 0; border-radius: 23px; background: #fc8019; padding: 0 20px; color: #1c1c1e; font-weight: 700; }
 .order-chats__form button:disabled { opacity: .45; cursor: not-allowed; }
+.order-chats__report summary { cursor: pointer; font-size: 0.875rem; }
+.order-chats__report .order-chats__form { flex-wrap: wrap; padding: 8px 0 0; }
+.order-chats__report .order-chats__form input { flex-basis: 100%; }
