@@ -5,13 +5,14 @@ import { useTranslation } from 'react-i18next'
 
 import { EmptyState, ErrorState, InlineNotice, LoadingState, PageHeader } from '@/components/common'
 import { Button, Card, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input } from '@/components/ui'
-import { DatePicker } from '@/components/ui/date-picker'
 import { useDriverWeeksQuery, useSettleWeekMutation, type DriverWeek } from '@/features/goods-payments/driver-cash.api'
 import { rupees } from '@/features/goods-payments/goods-payments.logic'
 import { useAuth } from '@/hooks/useAuth'
-import { cn, formatDate, formatDateForInput, parseApiError, parseDateValue } from '@/lib/utils'
+import { cn, formatDate, parseApiError } from '@/lib/utils'
 
 const DAY_MS = 24 * 60 * 60_000
+/** Before the first driver week there is. */
+const FIRST_DAY = '2026-01-01'
 /** Today in India, where the weeks are counted. */
 const todayInIndia = () => new Date(Date.now() + 5.5 * 60 * 60_000).toISOString().slice(0, 10)
 const addDays = (day: string, days: number) => new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10)
@@ -47,13 +48,20 @@ export function DriverWeeksPage() {
         <Button aria-label={t('weeks.next')} disabled={!week || running} onClick={() => setDay(addDays(week?.start ?? day, 7))} size="icon" title={t('weeks.next')} variant="outline">
           <ChevronRight className="h-5 w-5" />
         </Button>
-        <DatePicker
-          className="w-auto"
-          onChange={(date) => date && setDay(formatDateForInput(date))}
-          placeholder={t('weeks.pick')}
-          toDate={parseDateValue(todayInIndia())}
-          value={null}
-        />
+        <label className="flex items-center gap-2 text-sm text-slate-600">
+          {t('weeks.pick')}
+          <Input
+            className="w-auto"
+            max={todayInIndia()}
+            min={FIRST_DAY}
+            onChange={({ target }) => {
+              // Any day opens its week. A half-typed year is not a day yet.
+              if (target.value >= FIRST_DAY && target.value <= todayInIndia()) setDay(target.value)
+            }}
+            type="date"
+            value={week?.start ?? day}
+          />
+        </label>
       </div>
 
       {query.isLoading ? (
@@ -133,7 +141,7 @@ function SettleDialog({ item, weekStart, onClose }: { item: DriverWeek; weekStar
   const { key, confirm, values } = whoPays(item)
   return (
     <Dialog onOpenChange={(next) => (next || settle.isPending ? undefined : onClose())} open>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-lg space-y-4">
         <DialogHeader>
           <DialogTitle>{t('weeks.confirmTitle', values)}</DialogTitle>
           <DialogDescription>{formatDate(weekStart, 'DD MMM')} – {formatDate(addDays(weekStart, 6))}</DialogDescription>

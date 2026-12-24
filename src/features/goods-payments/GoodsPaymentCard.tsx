@@ -61,7 +61,7 @@ export function GoodsPaymentCard({
   )
 
   return (
-    <Card className={cn('space-y-4 border-2 p-4 sm:p-5', look.border)}>
+    <Card className={cn('flex flex-col gap-4 border-2 p-4 sm:p-5', look.border)}>
       <div className="flex items-start gap-3">
         <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg', look.icon)}>
           <Icon aria-hidden="true" className="h-5 w-5" />
@@ -156,7 +156,7 @@ function PayAfterDeliveryDialog({ open, money, onClose }: { open: boolean; money
   const run = useMoneyAction()
   return (
     <Dialog onOpenChange={(next) => (next || allow.isPending ? undefined : onClose())} open={open}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-lg space-y-4">
         <DialogHeader>
           <DialogTitle>{t('later.title')}</DialogTitle>
           <DialogDescription>{t('later.onlyThis')}</DialogDescription>

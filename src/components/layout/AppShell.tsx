@@ -578,7 +578,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
                       }
                     >
                       <Icon className={active ? 'h-4 w-4 text-sidebar-primary' : 'h-4 w-4 text-sidebar-muted'} />
-                      <span className="truncate">{getNavigationLabel(item, t)}</span>
+                      <span className={waitingCounts[item.to] ? 'min-w-0 leading-5' : 'truncate'}>{getNavigationLabel(item, t)}</span>
                       {waitingCounts[item.to] ? (
                         <span className="ml-auto rounded-full bg-rose-600 px-2 py-0.5 text-xs font-bold text-white">{waitingCounts[item.to]}</span>
                       ) : null}
