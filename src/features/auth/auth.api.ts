@@ -117,6 +117,19 @@ export function useSendEmailOtpMutation() {
   })
 }
 
+/** POST /auth/forgot-password — emails a code. Never says whether the address has an account. */
+export function useForgotPasswordMutation() {
+  return useMutation({ mutationFn: (email: string) => unwrapResponse<{ sent: boolean }>(api.post('/auth/forgot-password', { email })) })
+}
+
+/** POST /auth/reset-password-code — sets a new password with the emailed code. */
+export function useResetPasswordWithCodeMutation() {
+  return useMutation({
+    mutationFn: (payload: { email: string; code: string; password: string }) =>
+      unwrapResponse<{ success: boolean }>(api.post('/auth/reset-password-code', payload)),
+  })
+}
+
 /** POST /auth/verify-otp — unauthenticated; flips `emailVerified` server-side so a subsequent
  *  /auth/login call for this email stops 403'ing. Does not itself return a session/token. */
 export function useVerifyEmailOtpMutation() {

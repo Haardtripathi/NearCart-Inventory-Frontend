@@ -274,7 +274,11 @@ export function LoginPage() {
                     <p>
                       New business? <Link className="font-semibold text-primary" to="/register">Create a workspace</Link>
                     </p>
-                    <p>Need a reset link? Ask an organization admin or super admin to generate one for you.</p>
+                    <p>
+                      <Link className="font-semibold text-primary" state={{ email: form.watch('email') }} to="/forgot-password">
+                        Forgot password?
+                      </Link>
+                    </p>
                   </div>
                 </form>
 
