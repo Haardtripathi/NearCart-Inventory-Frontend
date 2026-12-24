@@ -3,8 +3,10 @@ import type { ComponentProps } from 'react'
 import { ArrowRight, IndianRupee, ReceiptIndianRupee, ShoppingCart } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { WantedCard } from '@/pages/dashboard/WantedCard'
 import { useDashboardQuery, useTodayQuery, type TodayFigures } from '@/features/dashboard/dashboard.api'
 import { ShopStatusPanel } from '@/features/shop-status/ShopStatusPanel'
+import { MovementReference } from '@/components/inventory/MovementReference'
 import { CurrencyText, QuantityText } from '@/components/inventory/selectors'
 import { Button, Card, CardContent } from '@/components/ui'
 import { EmptyState, ErrorState, LoadingState, MetricCard, PageHeader, SectionCard, StatusBadge } from '@/components/common'
@@ -104,6 +106,8 @@ export function DashboardPage() {
 
       <TodayCards totalProducts={dashboard.totalProducts} lowStock={dashboard.lowStockItemsTotal} />
 
+      <WantedCard />
+
       <div className="grid gap-6 xl:grid-cols-3">
         <SectionCard title={t('lowStockPreview')} description={t('lowStockPreviewDescription')}>
           {dashboard.lowStockItems.length ? (
@@ -142,7 +146,7 @@ export function DashboardPage() {
                     <StatusBadge value={entry.movementType} />
                   </div>
                   <p className="mt-3 text-sm text-slate-600">
-                    {t('quantityLabel')}: <QuantityText value={entry.quantityDelta} /> · {t('referenceLabel')}: {entry.referenceType}
+                    {t('quantityLabel')}: <QuantityText value={entry.quantityDelta} /> · <MovementReference id={entry.referenceId} type={entry.referenceType} />
                   </p>
                 </div>
               ))}

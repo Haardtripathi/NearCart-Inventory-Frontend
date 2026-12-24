@@ -29,11 +29,11 @@ export function InventoryBalancesPage() {
   const permissions = usePermissions()
   const defaultBranchId = useOrgStore((state) => state.activeBranchId)
   const [page, setPage] = useState(1)
-  const [search, setSearch] = useState('')
   const [branchId, setBranchId] = useState(defaultBranchId ?? '')
   const [productId, setProductId] = useState('')
   const [variantId, setVariantId] = useState('')
   const [searchParams] = useSearchParams()
+  const [search, setSearch] = useState(searchParams.get('search') ?? '')
   const [lowStockOnly, setLowStockOnly] = useState(searchParams.get('lowStock') === '1')
   const debouncedSearch = useDebounce(search)
 

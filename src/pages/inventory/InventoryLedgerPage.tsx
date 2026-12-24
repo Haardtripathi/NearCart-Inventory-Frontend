@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom'
 
 import { useInventoryLedgerQuery } from '@/features/inventory/inventory.api'
 import { useDebounce } from '@/hooks/useDebounce'
+import { MovementReference } from '@/components/inventory/MovementReference'
 import { BranchSelector, ProductSelector, QuantityText, VariantSelector } from '@/components/inventory/selectors'
 import { DataTable, EmptyState, ErrorState, FilterBar, InlineNotice, LoadingState, PageHeader, PaginationControls, SearchInput, StatusBadge } from '@/components/common'
 import { Button, DatePicker, OptionSelect } from '@/components/ui'
@@ -135,7 +136,7 @@ export function InventoryLedgerPage() {
             { key: 'product', header: 'Product', render: (entry) => <div><p className="font-medium text-slate-900">{getDisplayName(entry.product)}</p><p className="text-xs text-slate-500">{getDisplayName(entry.variant)}</p></div> },
             { key: 'branch', header: 'Branch', render: (entry) => entry.branch.name },
             { key: 'movement', header: 'Movement', render: (entry) => <StatusBadge value={entry.movementType} /> },
-            { key: 'reference', header: 'Reference', render: (entry) => <div><p>{entry.referenceType}</p><p className="text-xs text-slate-500">{entry.referenceId ?? '—'}</p></div> },
+            { key: 'reference', header: 'Reference', render: (entry) => <MovementReference id={entry.referenceId} type={entry.referenceType} /> },
             { key: 'delta', header: 'Quantity delta', render: (entry) => <QuantityText value={entry.quantityDelta} /> },
             { key: 'before', header: 'Before', render: (entry) => <QuantityText value={entry.beforeOnHand} /> },
             { key: 'after', header: 'After', render: (entry) => <QuantityText value={entry.afterOnHand} /> },

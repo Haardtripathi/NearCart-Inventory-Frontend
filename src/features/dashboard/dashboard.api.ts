@@ -9,6 +9,7 @@ import type { Product } from '@/types/product'
 
 export const dashboardKeys = {
   summary: (organizationId: string | null, language: string) => ['dashboard', organizationId, language] as const,
+  wanted: (organizationId: string | null, language: string) => ['dashboard', organizationId, language, 'wanted'] as const,
   today: (organizationId: string | null) => ['dashboard', organizationId, 'today'] as const,
 }
 
@@ -26,6 +27,33 @@ export interface TodayFigures {
   newOrders: number
   preparing: number
   ready: number
+}
+
+/** Most customers first. */
+interface Wanted {
+  days: number
+  /** Searched near the shop and found nowhere, with what the shop could add for it (never empty). */
+  searches: Array<{
+    term: string
+    customers: number
+    items: Array<{ id: string; industryId: string; name: string; imageUrl: string | null }>
+  }>
+  /** The shop's own sold-out items that customers wait for. */
+  waiting: Array<{ productId: string; variantId: string; productName: string; variantName: string | null; imageUrl: string | null; customers: number }>
+}
+
+/** What customers near the shop ask for and can't get. */
+export function useWantedQuery() {
+  const activeOrganizationId = useAuthStore((state) => state.activeOrganizationId)
+  const language = useUiStore((state) => state.language)
+
+  return useQuery({
+    queryKey: dashboardKeys.wanted(activeOrganizationId, language),
+    queryFn: () => unwrapResponse<Wanted>(api.get('/analytics/wanted')),
+    enabled: Boolean(activeOrganizationId),
+    staleTime: 5 * 60_000,
+    retry: false,
+  })
 }
 
 const OPEN_STATUSES = ['PENDING', 'CONFIRMED', 'READY'] as const

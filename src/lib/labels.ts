@@ -41,6 +41,10 @@ export function getStockMovementTypeLabel(t: TFunction, value: string) {
   return translateEnumValue(t, 'stockMovementTypeValues', value)
 }
 
+export function getReferenceTypeLabel(t: TFunction, value: string) {
+  return translateEnumValue(t, 'referenceTypeValues', value)
+}
+
 export function getAuditActionLabel(t: TFunction, value: string) {
   return translateEnumValue(t, 'auditActionValues', value)
 }

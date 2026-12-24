@@ -5,6 +5,7 @@ import { ImageOff } from 'lucide-react'
 
 import { useInventoryBalancesQuery, useInventoryLedgerQuery } from '@/features/inventory/inventory.api'
 import { useProductQuery } from '@/features/products/products.api'
+import { MovementReference } from '@/components/inventory/MovementReference'
 import { CurrencyText, QuantityText } from '@/components/inventory/selectors'
 import { DataTable, DetailGrid, DetailItem, EmptyState, ErrorState, InlineNotice, LoadingState, PageHeader, SectionCard, StatusBadge } from '@/components/common'
 import { Button } from '@/components/ui'
@@ -222,7 +223,7 @@ export function ProductDetailPage() {
             { key: 'branch', header: t('branch', { ns: 'common' }), render: (entry) => entry.branch.name },
             { key: 'movement', header: t('movement', { ns: 'products', defaultValue: 'Movement' }), render: (entry) => <StatusBadge value={entry.movementType} /> },
             { key: 'delta', header: t('delta', { ns: 'products', defaultValue: 'Delta' }), render: (entry) => <QuantityText value={entry.quantityDelta} /> },
-            { key: 'reference', header: t('reference', { ns: 'products', defaultValue: 'Reference' }), render: (entry) => entry.referenceType },
+            { key: 'reference', header: t('reference', { ns: 'products', defaultValue: 'Reference' }), render: (entry) => <MovementReference id={entry.referenceId} type={entry.referenceType} /> },
           ]}
           items={ledgerItems}
           empty={<EmptyState title={t('noRecentLedgerEntriesTitle')} description={t('noRecentLedgerEntriesDescription')} />}
