@@ -131,7 +131,7 @@ function SalesOrderItemRow({
           <p className="text-sm font-semibold text-slate-900">Line {index + 1}</p>
           <p className="text-xs text-slate-500">Capture the item, quantity, and selling price first. Tax and discount can stay optional.</p>
         </div>
-        <Button type="button" variant="ghost" onClick={onRemove}>
+        <Button type="button" variant="ghost" onClick={onRemove} aria-label={`Remove line ${index + 1}`}>
           <Trash2 className="h-4 w-4" />
         </Button>
       </div>

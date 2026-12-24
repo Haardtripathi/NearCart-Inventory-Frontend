@@ -128,7 +128,7 @@ function VariantEditor({
       {simple ? null : (
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm font-semibold text-slate-900">{t('variantLabel', { index: index + 1 })}</p>
-          <Button type="button" variant="ghost" onClick={onRemove} disabled={!canRemove}>
+          <Button type="button" variant="ghost" onClick={onRemove} disabled={!canRemove} aria-label={`${t('variantLabel', { index: index + 1 })}: ${t('delete', { ns: 'common' })}`}>
             <Trash2 className="h-4 w-4" />
           </Button>
         </div>

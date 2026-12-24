@@ -846,7 +846,7 @@ export function AppShell() {
 
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button className="shrink-0 rounded-full" size="icon" variant="outline">
+                        <Button aria-label={t('account', { ns: 'common' })} className="shrink-0 rounded-full" size="icon" variant="outline">
                           <ShieldCheck className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
