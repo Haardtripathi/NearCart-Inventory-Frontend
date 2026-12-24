@@ -57,7 +57,7 @@ function OpenPayments() {
   return (
     <>
       {open.isError ? <InlineNotice tone="warning">{parseApiError(open.error).message}</InlineNotice> : null}
-      <dl className="grid grid-cols-3 gap-2 sm:gap-4">
+      <dl className="grid grid-cols-[repeat(auto-fit,minmax(6rem,1fr))] gap-2 sm:gap-4">
         {([
           ['check', totals.waitingForAnswer, 'text-primary'],
           ['owed', totals.owedAfterDelivery, 'text-emerald-700'],

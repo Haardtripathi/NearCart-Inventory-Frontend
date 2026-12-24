@@ -158,7 +158,7 @@ function PayAfterDeliveryDialog({ open, money, onClose }: { open: boolean; money
     <Dialog onOpenChange={(next) => (next || allow.isPending ? undefined : onClose())} open={open}>
       <DialogContent className="max-w-lg space-y-4">
         <DialogHeader>
-          <DialogTitle>{t('later.title')}</DialogTitle>
+          <DialogTitle className="pr-10">{t('later.title')}</DialogTitle>
           <DialogDescription>{t('later.onlyThis')}</DialogDescription>
         </DialogHeader>
         <p className="flex gap-3 rounded-md border border-amber-200 bg-amber-50 p-4 leading-6 text-amber-900">

@@ -38,16 +38,18 @@ export function DriverWeeksPage() {
   return (
     <div className="animate-fade-in-up space-y-6">
       <PageHeader description={t('weeks.description')} title={t('weeks.title')} />
-      <div className="flex flex-wrap items-center gap-2">
-        <Button aria-label={t('weeks.previous')} onClick={() => setDay(addDays(week?.start ?? day, -7))} size="icon" title={t('weeks.previous')} variant="outline">
-          <ChevronLeft className="h-5 w-5" />
-        </Button>
-        <p aria-live="polite" className="min-w-[11.5rem] text-center text-lg font-semibold text-slate-900">
-          {week ? `${formatDate(week.start, 'DD MMM')} – ${formatDate(week.end)}` : '…'}
-        </p>
-        <Button aria-label={t('weeks.next')} disabled={!week || running} onClick={() => setDay(addDays(week?.start ?? day, 7))} size="icon" title={t('weeks.next')} variant="outline">
-          <ChevronRight className="h-5 w-5" />
-        </Button>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="flex max-w-full items-center gap-2">
+          <Button aria-label={t('weeks.previous')} onClick={() => setDay(addDays(week?.start ?? day, -7))} size="icon" title={t('weeks.previous')} variant="outline">
+            <ChevronLeft className="h-5 w-5" />
+          </Button>
+          <p aria-live="polite" className="min-w-0 flex-1 text-center sm:min-w-[11.5rem] text-lg font-semibold text-slate-900">
+            {week ? `${formatDate(week.start, 'DD MMM')} – ${formatDate(week.end)}` : '…'}
+          </p>
+          <Button aria-label={t('weeks.next')} disabled={!week || running} onClick={() => setDay(addDays(week?.start ?? day, 7))} size="icon" title={t('weeks.next')} variant="outline">
+            <ChevronRight className="h-5 w-5" />
+          </Button>
+        </div>
         <label className="flex items-center gap-2 text-sm text-slate-600">
           {t('weeks.pick')}
           <Input
@@ -143,7 +145,7 @@ function SettleDialog({ item, weekStart, onClose }: { item: DriverWeek; weekStar
     <Dialog onOpenChange={(next) => (next || settle.isPending ? undefined : onClose())} open>
       <DialogContent className="max-w-lg space-y-4">
         <DialogHeader>
-          <DialogTitle>{t('weeks.confirmTitle', values)}</DialogTitle>
+          <DialogTitle className="pr-10">{t('weeks.confirmTitle', values)}</DialogTitle>
           <DialogDescription>{formatDate(weekStart, 'DD MMM')} – {formatDate(addDays(weekStart, 6))}</DialogDescription>
         </DialogHeader>
         <p className="text-lg font-semibold text-slate-900">{t(`weeks.${key}`, values)}</p>
