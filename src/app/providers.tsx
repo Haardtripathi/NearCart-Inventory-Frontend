@@ -9,6 +9,8 @@ import { toAppLanguage } from '@/lib/locale'
 import { useAuthStore } from '@/store/auth.store'
 import { useUiStore } from '@/store/ui.store'
 
+const SIGNED_OUT = 'signed-out'
+
 export function AppProviders({ children }: PropsWithChildren) {
   const language = useUiStore((state) => state.language)
   const setLanguage = useUiStore((state) => state.setLanguage)
@@ -34,7 +36,13 @@ export function AppProviders({ children }: PropsWithChildren) {
       return
     }
 
-    appliedAuthLanguageRef.current = null
+    // Signed out: take over the browser's language once. Every time would undo each change of language,
+    // and never end when the two saved languages differ.
+    if (appliedAuthLanguageRef.current === SIGNED_OUT) {
+      return
+    }
+
+    appliedAuthLanguageRef.current = SIGNED_OUT
     const detectedLanguage = toAppLanguage(i18n.resolvedLanguage)
 
     if (language !== detectedLanguage) {

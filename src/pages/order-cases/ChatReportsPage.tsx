@@ -29,11 +29,11 @@ export function ChatReportsPage() {
     queryFn: () => unwrapResponse<{ items: ChatReport[] }>(api.get(endpoint)),
     enabled: role === 'SUPER_ADMIN',
   })
-  if (role !== 'SUPER_ADMIN') return <p role="alert">You don’t have access to chat reports.</p>
   const review = useMutation({
     mutationFn: (id: string) => unwrapResponse(api.post(`${endpoint}/${encodeURIComponent(id)}/review`)),
     onSuccess: () => queryClient.invalidateQueries({ queryKey }),
   })
+  if (role !== 'SUPER_ADMIN') return <p role="alert">You don’t have access to chat reports.</p>
   return (
     <div className="space-y-4">
       <PageHeader title="Chat reports" description="Review messages reported by customers, drivers and shops." />
