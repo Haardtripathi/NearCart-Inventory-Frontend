@@ -44,6 +44,7 @@ import { useMyOrganizationsQuery } from '@/features/organizations/organizations.
 import { usePageVisibilityQuery } from '@/features/organizations/pageVisibility.api'
 import { useAuth } from '@/hooks/useAuth'
 import { useAuthStore } from '@/store/auth.store'
+import { getUserRoleLabel } from '@/lib/labels'
 
 interface NavigationItem {
   to: string
@@ -703,6 +704,7 @@ export function AppShell() {
     () => memberships.find((membership) => membership.organizationId === activeOrganizationId),
     [activeOrganizationId, memberships],
   )
+  const shownRole = user?.platformRole ?? activeMembership?.role
   const activeRouteMeta = useMemo(() => resolveRouteMeta(pathname), [pathname])
   const breadcrumbs = useMemo(() => buildBreadcrumbs(pathname, t), [pathname, t])
   const activePageTitle = useMemo(() => {
@@ -830,7 +832,7 @@ export function AppShell() {
                           <span className="min-w-0 text-left">
                             <span className="block truncate text-sm font-semibold text-slate-900">{user?.fullName ?? t('account', { ns: 'common' })}</span>
                             <span className="block truncate text-xs font-medium text-slate-500">
-                              {user?.platformRole ?? activeMembership?.role ?? t('platformUser', { ns: 'common' })}
+                              {shownRole ? getUserRoleLabel(t, shownRole) : t('platformUser', { ns: 'common' })}
                             </span>
                           </span>
                         </span>

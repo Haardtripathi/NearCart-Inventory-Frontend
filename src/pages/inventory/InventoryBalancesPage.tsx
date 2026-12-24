@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 
 import { useInventoryBalancesQuery } from '@/features/inventory/inventory.api'
 import { useDebounce } from '@/hooks/useDebounce'
@@ -33,7 +33,8 @@ export function InventoryBalancesPage() {
   const [branchId, setBranchId] = useState(defaultBranchId ?? '')
   const [productId, setProductId] = useState('')
   const [variantId, setVariantId] = useState('')
-  const [lowStockOnly, setLowStockOnly] = useState(false)
+  const [searchParams] = useSearchParams()
+  const [lowStockOnly, setLowStockOnly] = useState(searchParams.get('lowStock') === '1')
   const debouncedSearch = useDebounce(search)
 
   const balancesQuery = useInventoryBalancesQuery({

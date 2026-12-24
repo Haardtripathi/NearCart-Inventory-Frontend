@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'react-hot-toast'
 import { Download, Plus } from 'lucide-react'
 
@@ -28,7 +28,11 @@ export function SalesOrdersPage() {
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [branchId, setBranchId] = useState('')
-  const [status, setStatus] = useState<SalesOrderStatus | ''>('')
+  // The dashboard's figures link here with ?status=…
+  const [searchParams] = useSearchParams()
+  const [status, setStatus] = useState<SalesOrderStatus | ''>(
+    () => SALES_ORDER_STATUSES.find((value) => value === searchParams.get('status')) ?? '',
+  )
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus | ''>('')
   const [isExporting, setIsExporting] = useState(false)
 

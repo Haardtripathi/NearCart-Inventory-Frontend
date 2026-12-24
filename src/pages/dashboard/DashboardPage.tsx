@@ -1,46 +1,75 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, Boxes, PackageSearch, ShoppingCart, Store, TrendingDown } from 'lucide-react'
+import type { ComponentProps } from 'react'
+import { ArrowRight, IndianRupee, ReceiptIndianRupee, ShoppingCart } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { useDashboardQuery } from '@/features/dashboard/dashboard.api'
+import { useDashboardQuery, useTodayQuery, type TodayFigures } from '@/features/dashboard/dashboard.api'
 import { ShopStatusPanel } from '@/features/shop-status/ShopStatusPanel'
 import { CurrencyText, QuantityText } from '@/components/inventory/selectors'
 import { Button, Card, CardContent } from '@/components/ui'
 import { EmptyState, ErrorState, LoadingState, MetricCard, PageHeader, SectionCard, StatusBadge } from '@/components/common'
-import { formatDateTime, getDisplayName } from '@/lib/utils'
+import { getPaymentStatusLabel } from '@/lib/labels'
+import { formatCurrency, formatDateTime, getDisplayName } from '@/lib/utils'
 
-const cardMeta = [
-  {
-    key: 'totalProducts',
-    labelKey: 'totalProducts',
-    icon: Boxes,
-    tone: 'bg-primary/10 text-primary',
-  },
-  {
-    key: 'activeProducts',
-    labelKey: 'activeProducts',
-    icon: PackageSearch,
-    tone: 'bg-emerald-50 text-emerald-700',
-  },
-  {
-    key: 'lowStockItems',
-    labelKey: 'lowStockItems',
-    icon: TrendingDown,
-    tone: 'bg-amber-50 text-amber-700',
-  },
-  {
-    key: 'pendingSalesOrders',
-    labelKey: 'pendingSalesOrders',
-    icon: ShoppingCart,
-    tone: 'bg-violet-50 text-violet-700',
-  },
-  {
-    key: 'totalBranches',
-    labelKey: 'totalBranches',
-    icon: Store,
-    tone: 'bg-slate-100 text-slate-700',
-  },
-] as const
+/** A figure that opens the page behind it. */
+function FigureLink({ to, ...card }: { to: string } & ComponentProps<typeof MetricCard>) {
+  return (
+    <Link to={to} className="block rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+      <MetricCard {...card} className="h-full transition hover:border-slate-300 hover:shadow-md" />
+    </Link>
+  )
+}
+
+function TodayCards({ totalProducts, lowStock }: { totalProducts: number; lowStock: number }) {
+  const { t } = useTranslation('dashboard')
+  const { data } = useTodayQuery()
+  const sales = (day: TodayFigures['today']) => day?.sales ?? day?.orders ?? 0
+  const average = (day: TodayFigures['today']) => (sales(day) > 0 ? Math.round(Number(day?.revenue) / sales(day)) : 0)
+  const wait = '…'
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <FigureLink
+          to="/sales-orders"
+          label={t('ordersToday')}
+          value={data ? (data.today?.orders ?? 0) : wait}
+          caption={t('yesterdayValue', { value: data?.yesterday?.orders ?? 0 })}
+          icon={<ShoppingCart className="h-5 w-5" />}
+          tone="bg-violet-50 text-violet-700"
+        />
+        <FigureLink
+          to="/sales-report"
+          label={t('salesToday')}
+          value={data ? formatCurrency(data.today?.revenue ?? 0) : wait}
+          caption={t('yesterdayValue', { value: formatCurrency(data?.yesterday?.revenue ?? 0) })}
+          icon={<IndianRupee className="h-5 w-5" />}
+          tone="bg-emerald-50 text-emerald-700"
+        />
+        <FigureLink
+          to="/sales-report"
+          label={t('averageOrder')}
+          value={data ? formatCurrency(average(data.today)) : wait}
+          caption={t('yesterdayValue', { value: formatCurrency(average(data?.yesterday ?? null)) })}
+          icon={<ReceiptIndianRupee className="h-5 w-5" />}
+          tone="bg-slate-100 text-slate-700"
+        />
+      </div>
+      <div className="grid grid-cols-2 gap-4 xl:grid-cols-5">
+        <FigureLink
+          to="/sales-orders?status=PENDING"
+          label={t('newOrders')}
+          value={data?.newOrders ?? wait}
+          caption={t('newOrdersHint')}
+        />
+        <FigureLink to="/sales-orders?status=CONFIRMED" label={t('preparing')} value={data?.preparing ?? wait} caption={t('preparingHint')} />
+        <FigureLink to="/sales-orders?status=READY" label={t('ready')} value={data?.ready ?? wait} caption={t('readyHint')} />
+        <FigureLink to="/inventory/balances?lowStock=1" label={t('lowStockItems')} value={lowStock} caption={t('lowStockHint')} />
+        <FigureLink to="/products" label={t('totalProducts')} value={totalProducts} caption={t('totalProductsHint')} />
+      </div>
+    </div>
+  )
+}
 
 export function DashboardPage() {
   const { t } = useTranslation(['dashboard', 'common'])
@@ -73,26 +102,7 @@ export function DashboardPage() {
 
       <ShopStatusPanel />
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-        {cardMeta.map((card) => {
-          const Icon = card.icon
-          const value =
-            card.key === 'lowStockItems'
-              ? dashboard.lowStockItemsTotal
-              : dashboard[card.key]
-
-          return (
-            <MetricCard
-              key={card.key}
-              label={t(card.labelKey)}
-              value={value}
-              caption={t('liveSnapshot')}
-              icon={<Icon className="h-5 w-5" />}
-              tone={card.tone}
-            />
-          )
-        })}
-      </div>
+      <TodayCards totalProducts={dashboard.totalProducts} lowStock={dashboard.lowStockItemsTotal} />
 
       <div className="grid gap-6 xl:grid-cols-3">
         <SectionCard title={t('lowStockPreview')} description={t('lowStockPreviewDescription')}>
@@ -146,7 +156,7 @@ export function DashboardPage() {
           {dashboard.recentOrders.length ? (
             <div className="space-y-3">
               {dashboard.recentOrders.map((order) => (
-                <div key={order.id} className="rounded-md border border-slate-200 bg-slate-50/80 p-4">
+                <Link key={order.id} to={`/sales-orders/${order.id}`} className="block rounded-md border border-slate-200 bg-slate-50/80 p-4 transition hover:border-slate-300 hover:bg-white">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="font-medium text-slate-900">{order.orderNumber}</p>
@@ -155,9 +165,9 @@ export function DashboardPage() {
                     <StatusBadge value={order.status} />
                   </div>
                   <p className="mt-3 text-sm text-slate-600">
-                    {t('paymentLabel')}: {order.paymentStatus} · {t('total', { ns: 'common' })}: <CurrencyText value={order.total} />
+                    {t('paymentLabel')}: {getPaymentStatusLabel(t, order.paymentStatus)} · {t('total', { ns: 'common' })}: <CurrencyText value={order.total} />
                   </p>
-                </div>
+                </Link>
               ))}
             </div>
           ) : (

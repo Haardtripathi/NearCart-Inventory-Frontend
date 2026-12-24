@@ -231,7 +231,7 @@ export function UsersPage() {
   })
 
   if (!permissions.canManageUsers) {
-    return <EmptyState title="User access is restricted" description="Only super admins and org admins can manage organization users." />
+    return <EmptyState title="User access is restricted" description="Only super admins and shop owners can manage organization users." />
   }
 
   if (usersQuery.isLoading) {

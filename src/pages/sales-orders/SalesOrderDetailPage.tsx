@@ -266,7 +266,7 @@ export function SalesOrderDetailPage() {
               ) : null}
             </div>
           ) : order.status === 'READY' && !permissions.canManageSalesOrderLifecycle ? (
-            <InlineNotice>A manager or org admin needs to assign a driver to this order.</InlineNotice>
+            <InlineNotice>A manager or the shop owner needs to assign a driver to this order.</InlineNotice>
           ) : order.status === 'READY' ? (
             verifiedDriversQuery.isError ? (
               <InlineNotice tone="warning">
