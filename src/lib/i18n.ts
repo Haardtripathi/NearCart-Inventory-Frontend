@@ -42,6 +42,7 @@ void i18n
       'platform',
       'goodsPayments',
       'driverCash',
+      'salesReport',
     ],
     detection: {
       order: ['localStorage', 'navigator', 'htmlTag'],

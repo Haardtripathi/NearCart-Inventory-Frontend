@@ -1,4 +1,5 @@
 import { driverCash, goodsPayments } from './goods-payments'
+import { salesReport } from './sales-report'
 
 export const en = {
   common: {
@@ -273,6 +274,7 @@ export const en = {
     auditLogs: 'Audit Logs',
     platformOrganizations: 'Platform Organizations',
     drivers: 'Drivers',
+    salesReport: 'Sales Report',
     driverMoney: 'Money with drivers',
     driverDisputes: 'Disputes',
     driverWeeks: 'Driver weeks',
@@ -1137,4 +1139,5 @@ export const en = {
   },
   goodsPayments,
   driverCash,
+  salesReport,
 } as const
