@@ -3,6 +3,7 @@ import type { ComponentProps } from 'react'
 import { ArrowRight, IndianRupee, ReceiptIndianRupee, ShoppingCart } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { SetupCard } from '@/pages/dashboard/SetupCard'
 import { WantedCard } from '@/pages/dashboard/WantedCard'
 import { useDashboardQuery, useTodayQuery, type TodayFigures } from '@/features/dashboard/dashboard.api'
 import { ShopStatusPanel } from '@/features/shop-status/ShopStatusPanel'
@@ -101,6 +102,8 @@ export function DashboardPage() {
           </Button>
         }
       />
+
+      <SetupCard />
 
       <ShopStatusPanel />
 

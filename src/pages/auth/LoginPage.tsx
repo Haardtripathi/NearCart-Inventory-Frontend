@@ -24,6 +24,8 @@ type LoginFormValues = z.infer<typeof loginSchema>
 
 interface LoginLocationState {
   justRegisteredEmail?: string
+  /** The account was made, but its first code could not be sent. */
+  codeNotSent?: boolean
 }
 
 export function LoginPage() {
@@ -47,6 +49,8 @@ export function LoginPage() {
   // they were asked for an email code that could never let them in.
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null)
   const [otpCode, setOtpCode] = useState('')
+  // Signing up worked but its email didn't go out, and none has since.
+  const [codeNotSent, setCodeNotSent] = useState(false)
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -82,6 +86,7 @@ export function LoginPage() {
 
     form.setValue('email', email)
     setUnverifiedEmail(email)
+    setCodeNotSent(Boolean(state?.codeNotSent))
     setOtpCode('')
     // Clear the navigation state so a refresh or revisiting /login later doesn't reopen it.
     navigate(location.pathname, { replace: true, state: null })
@@ -101,6 +106,7 @@ export function LoginPage() {
 
       if (statusCode === 403 && message?.toLowerCase().includes('verify your email')) {
         setUnverifiedEmail(values.email)
+        setCodeNotSent(false)
         setOtpCode('')
         sendOtpMutation.mutate(
           { email: values.email },
@@ -123,7 +129,10 @@ export function LoginPage() {
     sendOtpMutation.mutate(
       { email: unverifiedEmail },
       {
-        onSuccess: () => toast.success('A new code has been sent to your email.'),
+        onSuccess: () => {
+          setCodeNotSent(false)
+          toast.success('A new code has been sent to your email.')
+        },
         onError: (otpError) => {
           toast.error(parseApiError(otpError).message || 'Unable to send a verification code right now.')
         },
@@ -274,8 +283,9 @@ export function LoginPage() {
                     <div>
                       <p className="text-sm font-semibold text-amber-900">Verify your email to sign in</p>
                       <p className="mt-1 text-sm leading-6 text-amber-800">
-                        We sent a 6-digit code to {unverifiedEmail}. Enter it below to verify your account and
-                        continue signing in.
+                        {codeNotSent
+                          ? `Your account is ready, but we couldn't email your code to ${unverifiedEmail} just now. Choose “Send code” to try again.`
+                          : `We sent a 6-digit code to ${unverifiedEmail}. Enter it below to verify your account and continue signing in.`}
                       </p>
                     </div>
                     <FormField label="Verification code">
@@ -304,7 +314,7 @@ export function LoginPage() {
                         type="button"
                         variant="outline"
                       >
-                        Resend code
+                        {codeNotSent ? 'Send code' : 'Resend code'}
                       </Button>
                     </div>
                   </div>

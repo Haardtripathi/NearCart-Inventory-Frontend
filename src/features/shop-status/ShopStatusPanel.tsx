@@ -6,7 +6,8 @@ import { Badge, Button, Dialog, DialogContent, DialogDescription, DialogHeader, 
 import { usePermissions } from '@/hooks/usePermissions'
 import { parseApiError } from '@/lib/utils'
 
-import { hoursState, useShopStatusQuery, useUpdateShopStatusMutation, type ShopStatusItem, type ShopTodayStatus } from './shop-status.api'
+import { hoursState, useShopSetupQuery,
+  useShopStatusQuery, useUpdateShopStatusMutation, type ShopStatusItem, type ShopTodayStatus } from './shop-status.api'
 
 const DEFAULT_OPENING = '07:00'
 const DEFAULT_CLOSING = '22:00'
@@ -46,6 +47,7 @@ export function ShopStatusPanel() {
   const permissions = usePermissions()
   const canManage = permissions.canManageSalesOrderLifecycle
   const statusQuery = useShopStatusQuery()
+  const setupQuery = useShopSetupQuery(canManage)
   // Read so that every poll renders again, even with the same data: opening hours start and end by the clock.
   void statusQuery.dataUpdatedAt
   const mutation = useUpdateShopStatusMutation()
@@ -76,6 +78,8 @@ export function ShopStatusPanel() {
   const { items, linked, canUpdateAll, notListedReason } = statusQuery.data
 
   if (!linked) {
+    // The dashboard's "Get your shop ready" card already says what is missing.
+    if (setupQuery.data) return null
     return (
       <InlineNotice>
         Not listed on NearCart yet.{' '}

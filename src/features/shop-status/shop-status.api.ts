@@ -108,6 +108,30 @@ export function useShopStatusQuery() {
 
 // PATCH /api/shop-status — MANAGER_ROLES only. The answer only holds the shops that changed, so
 // it is merged into the cached list rather than replacing it.
+/** What a new shop still has to do before customers can buy from it. */
+export interface ShopSetup {
+  photo: boolean
+  /** Details NearCart needs to list the shop, in plain words: "pincode", "location on the map"… */
+  missing: string[]
+  products: number
+  /** At least one product has a price. */
+  priced: boolean
+  /** At least one product has a price and stock. */
+  onSale: boolean
+}
+
+/** GET /api/shop-status/setup. null for a business without a store. */
+export function useShopSetupQuery(enabled: boolean) {
+  const organizationId = useAuthStore((state) => state.activeOrganizationId)
+
+  return useQuery({
+    queryKey: ['shop-status', 'setup', organizationId],
+    queryFn: () => unwrapResponse<ShopSetup | null>(api.get('/shop-status/setup')),
+    enabled: enabled && Boolean(organizationId),
+    retry: 1,
+  })
+}
+
 export function useUpdateShopStatusMutation() {
   const queryClient = useQueryClient()
   const activeOrganizationId = useAuthStore((state) => state.activeOrganizationId)

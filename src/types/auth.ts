@@ -50,6 +50,8 @@ export type AuthSession = LoginResponse
  *  must complete /auth/verify-otp and then /auth/login to obtain a real session. */
 export interface RegisterOrganizationOwnerResponse {
   requiresEmailVerification: true
+  /** false: the account exists but its first code could not be sent. Absent on older backends. */
+  codeSent?: boolean
   email: string
   fullName: string
   organizationId: string

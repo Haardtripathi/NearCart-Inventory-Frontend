@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Banknote, Bell, Bike, Check, CircleX, MessageSquareWarning, PackageSearch, ShoppingCart, TriangleAlert } from 'lucide-react'
+import { Banknote, Bell, Bike, Check, CircleX, MessageSquareWarning, PackageSearch, ShoppingCart, Store, TriangleAlert } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 
@@ -31,6 +31,7 @@ const NOTIFICATION_ICON_BY_TYPE: Record<string, { icon: LucideIcon; className: s
   ORDER_CUSTOMER_CANCELLED: { icon: CircleX, className: 'bg-rose-50 text-rose-600' },
   // The driver paid, owes or gets money back. Opens the order.
   GOODS_PAYMENT: { icon: Banknote, className: 'bg-amber-50 text-amber-700' },
+  SHOP_LISTING: { icon: Store, className: 'bg-emerald-50 text-emerald-700' },
 }
 
 function getNotificationVisual(type: string) {
@@ -53,6 +54,9 @@ function resolveNotificationLink(notification: NotificationLog): string | null {
   const salesOrderId = data.salesOrderId
   if (typeof salesOrderId === 'string' && salesOrderId.length > 0) {
     return `/sales-orders/${salesOrderId}`
+  }
+  if (notification.type === 'SHOP_LISTING') {
+    return '/dashboard'
   }
 
   return null

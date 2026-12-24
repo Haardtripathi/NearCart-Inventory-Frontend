@@ -82,7 +82,7 @@ export function RegisterOrganizationOwnerPage() {
       firstBranchType: 'STORE',
       city: '',
       state: '',
-      country: '',
+      country: 'India',
       postalCode: '',
       latitude: '',
       longitude: '',
@@ -133,7 +133,7 @@ export function RegisterOrganizationOwnerPage() {
       // pre-fills the email and auto-sends the code via location state.
       navigate('/login', {
         replace: true,
-        state: { justRegisteredEmail: data.email },
+        state: { justRegisteredEmail: data.email, codeNotSent: data.codeSent === false },
       })
     } catch (error) {
       toast.error(parseApiError(error).message)
