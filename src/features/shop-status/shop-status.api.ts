@@ -30,6 +30,27 @@ export interface ShopStatusItem {
   approvalStatus?: 'PENDING' | 'APPROVED' | 'REJECTED'
 }
 
+/** "HH:MM" to minutes since midnight; null when missing or malformed. */
+export function clockMinutes(value?: string | null): number | null {
+  const match = value?.match(/^(\d{1,2}):(\d{2})$/)
+  return match ? Number(match[1]) * 60 + Number(match[2]) : null
+}
+
+/**
+ * Where the clock in India is against the shop's hours. NearCart takes no orders outside them, even
+ * from a shop that opened for the day (same rule as its isShopOpenNow).
+ */
+export function hoursState(item: Pick<ShopStatusItem, 'openingTime' | 'closingTime'>, now = new Date()): 'WITHIN' | 'BEFORE_OPENING' | 'AFTER_CLOSING' {
+  const opening = clockMinutes(item.openingTime)
+  const closing = clockMinutes(item.closingTime)
+  if (opening == null || closing == null || opening === closing) return 'WITHIN'
+  const current = Math.floor(now.getTime() / 60_000 + 330) % 1440
+  // Open past midnight, e.g. 07:00 to 02:00.
+  if (closing < opening) return current >= opening || current <= closing ? 'WITHIN' : 'BEFORE_OPENING'
+  if (current < opening) return 'BEFORE_OPENING'
+  return current > closing ? 'AFTER_CLOSING' : 'WITHIN'
+}
+
 export interface ShopStatusResult {
   /** false = 404 "This shop isn't listed on NearCart yet" — a normal state, not an error. */
   linked: boolean

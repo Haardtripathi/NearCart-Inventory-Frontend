@@ -6,7 +6,7 @@ import { Badge, Button, Dialog, DialogContent, DialogDescription, DialogHeader, 
 import { usePermissions } from '@/hooks/usePermissions'
 import { parseApiError } from '@/lib/utils'
 
-import { useShopStatusQuery, useUpdateShopStatusMutation, type ShopStatusItem, type ShopTodayStatus } from './shop-status.api'
+import { hoursState, useShopStatusQuery, useUpdateShopStatusMutation, type ShopStatusItem, type ShopTodayStatus } from './shop-status.api'
 
 const DEFAULT_OPENING = '07:00'
 const DEFAULT_CLOSING = '22:00'
@@ -46,6 +46,8 @@ export function ShopStatusPanel() {
   const permissions = usePermissions()
   const canManage = permissions.canManageSalesOrderLifecycle
   const statusQuery = useShopStatusQuery()
+  // Read so that every poll renders again, even with the same data: opening hours start and end by the clock.
+  void statusQuery.dataUpdatedAt
   const mutation = useUpdateShopStatusMutation()
   const [openTarget, setOpenTarget] = useState<Target | null>(null)
   const [closeTarget, setCloseTarget] = useState<Target | null>(null)
@@ -108,7 +110,13 @@ export function ShopStatusPanel() {
         branchId: targetBranchId(target),
         ...(isOpen ? { openingTime, closingTime } : reason.trim() ? { reason: reason.trim() } : {}),
       })
-      toast.success(isOpen ? "You're open — customers can order now" : 'Closed for today')
+      toast.success(
+        !isOpen
+          ? 'Closed for today'
+          : hoursState({ openingTime, closingTime }) === 'BEFORE_OPENING'
+            ? `You're set. Customers can order from ${formatClock(openingTime)}`
+            : "You're open. Customers can order now",
+      )
       setOpenTarget(null)
       setCloseTarget(null)
     } catch (error) {
@@ -139,8 +147,12 @@ export function ShopStatusPanel() {
     >
       <ul className="divide-y divide-slate-100">
         {items.map((item) => {
+          // Opened for the day, but outside the hours: customers can't order right now.
+          const outside = item.todayStatus === 'OPEN' && hoursState(item) !== 'WITHIN' ? hoursState(item) : null
           const badge = isApproved(item)
-            ? STATUS_BADGE[item.todayStatus]
+            ? outside
+              ? { tone: 'warning' as const, label: outside === 'BEFORE_OPENING' ? `Opens at ${formatClock(item.openingTime)}` : `Closed at ${formatClock(item.closingTime)}` }
+              : STATUS_BADGE[item.todayStatus]
             : item.approvalStatus === 'REJECTED'
               ? { tone: 'danger' as const, label: 'Not approved' }
               : { tone: 'warning' as const, label: 'Waiting for approval' }
@@ -150,9 +162,11 @@ export function ShopStatusPanel() {
               ? "Customers can't see this shop. Contact NearCart support to find out why."
               : 'Customers will see this shop once NearCart approves it.'
             : item.todayStatus === 'OPEN'
-              ? hours
-                ? `Hours ${hours}`
-                : 'Customers can order now'
+              ? outside === 'AFTER_CLOSING'
+                ? "Today's hours are over. Change them to keep taking orders."
+                : hours
+                  ? `Hours ${hours}`
+                  : 'Customers can order now'
               : item.todayStatus === 'CLOSED'
                 ? item.todayStatusReason
                   ? `Reason: ${item.todayStatusReason}`
