@@ -96,7 +96,7 @@ export function PartialFulfilmentSummary({ proposal, className }: { proposal: Pa
  * more than ordered); sent to the customer to approve. Same rules as the Partner app — something
  * must change, and at least one line must stay above 0 (a shop that can supply nothing rejects
  * instead). Every line is sent, so the revised order is unambiguous. Render it only while open
- * (the caller mounts it on demand) so each opening starts from the full ordered quantities.
+ * (the caller mounts it on demand) so each opening starts from what the shop has in stock.
  */
 export function PartialFulfilmentDialog({
   order,
@@ -119,7 +119,8 @@ export function PartialFulfilmentDialog({
   const lines = order.items.map((item, index) => {
     const key = item.id ?? String(index)
     const ordered = Number(item.quantity) || 0
-    const raw = available[key] ?? String(ordered)
+    // Starts from what the stock count says the shop has.
+    const raw = available[key] ?? String(Math.min(ordered, item.stockLeft ?? Infinity))
     const parsed = Number(raw)
     const value = raw.trim() === '' || !Number.isFinite(parsed) ? Number.NaN : parsed
     return {

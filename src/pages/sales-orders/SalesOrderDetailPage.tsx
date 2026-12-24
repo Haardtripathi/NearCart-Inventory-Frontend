@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { toast } from 'react-hot-toast'
 
 import {
@@ -28,9 +28,12 @@ import { CurrencyText, QuantityText } from '@/components/inventory/selectors'
 import { ConfirmDialog, DataTable, DetailGrid, DetailItem, EmptyState, ErrorState, InlineNotice, LoadingState, PageHeader, SectionCard, StatusBadge } from '@/components/common'
 import { Badge, Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input, OptionSelect } from '@/components/ui'
 import { usePermissions } from '@/hooks/usePermissions'
-import { formatDateTime, parseApiError } from '@/lib/utils'
-import type { SalesOrder } from '@/types/inventory'
+import { formatDateTime, formatNumber, parseApiError } from '@/lib/utils'
+import type { SalesOrder, SalesOrderItem } from '@/types/inventory'
 import { OrderChats } from '@/features/chat/OrderChats'
+
+/** The stock count says the branch can't supply all of this item. */
+const isShort = (item: SalesOrderItem) => item.stockLeft != null && item.stockLeft < Number(item.quantity)
 
 export function SalesOrderDetailPage() {
   const { t } = useTranslation('orders')
@@ -87,6 +90,7 @@ export function SalesOrderDetailPage() {
   }
 
   const order = orderQuery.data
+  const shortItems = order?.items.filter(isShort) ?? []
   // A revised order is out with the customer: the backend refuses Confirm until they answer.
   const partialState = order.partialFulfilment?.state ?? null
   const awaitingCustomer = order.status === 'PENDING' && partialState === 'AWAITING_CUSTOMER'
@@ -389,13 +393,33 @@ export function SalesOrderDetailPage() {
         </SectionCard>
       ) : null}
       <SectionCard title="Order items" description="What the customer asked for.">
+        {shortItems.length > 0 ? (
+          <InlineNotice tone="warning" className="mb-4">
+            {shortItems.length === 1 ? 'Not enough stock for 1 item.' : `Not enough stock for ${shortItems.length} items.`}{' '}
+            {order.source === 'APP' && order.status === 'PENDING' ? 'Use “Some items unavailable” to offer what you have. ' : ''}
+            Is it on your shelf after all?{' '}
+            <Link className="font-semibold underline underline-offset-4" to={`/inventory/balances?search=${encodeURIComponent(shortItems[0].product?.name ?? shortItems[0].productNameSnapshot ?? '')}`}>
+              Correct the stock
+            </Link>{' '}
+            first.
+          </InlineNotice>
+        ) : null}
         <div className="rows-animate-in">
           <DataTable
             columns={[
               { key: 'product', header: 'Product', render: (item) => item.productNameSnapshot ?? item.product?.name ?? '—' },
               { key: 'variant', header: 'Variant', render: (item) => item.variantNameSnapshot ?? item.variant?.name ?? '—' },
               { key: 'sku', header: 'SKU', render: (item) => item.skuSnapshot ?? item.variant?.sku ?? '—' },
-              { key: 'quantity', header: 'Quantity', render: (item) => <QuantityText value={item.quantity} /> },
+              {
+                key: 'quantity',
+                header: 'Quantity',
+                render: (item) => (
+                  <div>
+                    <QuantityText value={item.quantity} />
+                    {isShort(item) ? <p className="text-xs font-semibold text-amber-700">{item.stockLeft ? `Only ${formatNumber(item.stockLeft)} left` : 'None left'}</p> : null}
+                  </div>
+                ),
+              },
               { key: 'unitPrice', header: 'Unit price', render: (item) => <CurrencyText value={item.unitPrice} /> },
               { key: 'lineTotal', header: 'Line total', render: (item) => <CurrencyText value={item.lineTotal} /> },
             ]}

@@ -130,6 +130,8 @@ export interface SalesOrderItem {
   skuSnapshot?: string
   taxAmount?: string
   lineTotal?: string
+  /** Pieces the branch has left, on a new order. Null or absent: not counted, so never short. */
+  stockLeft?: number | null
 }
 
 export interface PhotoItemLine {
