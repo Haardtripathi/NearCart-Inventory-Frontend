@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { toast } from 'react-hot-toast'
+import { Link } from 'react-router-dom'
 
 import { InlineNotice, SectionCard } from '@/components/common'
 import { Badge, Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input, Label } from '@/components/ui'
@@ -216,6 +217,24 @@ export function ShopStatusPanel() {
                   <Badge tone={badge.tone}>{badge.label}</Badge>
                 </div>
                 <p className="mt-0.5 text-xs text-slate-500">{detail}</p>
+                {item.ordersWhileClosed?.length ? (
+                  <div className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                    <p className="font-medium">
+                      {item.ordersWhileClosed.length === 1 ? 'One order is' : `${item.ordersWhileClosed.length} orders are`} due while you're closed
+                    </p>
+                    <ul className="my-1">
+                      {item.ordersWhileClosed.map((order) => (
+                        <li key={order.id}>
+                          <Link className="underline" to={`/sales-orders/${order.id}`}>
+                            #{order.orderNumber}
+                          </Link>{' '}
+                          · {order.when[0]?.toUpperCase()}{order.when.slice(1)}
+                        </li>
+                      ))}
+                    </ul>
+                    <p>Deliver {item.ordersWhileClosed.length === 1 ? 'it' : 'them'} anyway, or cancel so the customer knows in time.</p>
+                  </div>
+                ) : null}
               </div>
               {canSwitch(item) ? (
                 <div className="flex flex-wrap gap-2">
