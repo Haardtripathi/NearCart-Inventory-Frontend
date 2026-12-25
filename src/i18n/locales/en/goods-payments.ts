@@ -37,7 +37,7 @@ export const goodsPayments = {
   how: { CASH: 'In cash', UPI: 'By UPI', unknown: 'Paid' },
   ask: {
     CASH: 'In cash.',
-    UPI: 'By UPI. Check that it arrived before you say yes.',
+    UPI: "By UPI. Look in your own UPI app first: a picture on the driver's phone is no proof.",
     together_two: 'It is for 2 orders, and your answer counts for both.',
     together_many: 'It is for {{count}} orders, and your answer counts for all of them.',
   },
