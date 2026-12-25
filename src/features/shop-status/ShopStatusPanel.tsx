@@ -217,6 +217,11 @@ export function ShopStatusPanel() {
                   <Badge tone={badge.tone}>{badge.label}</Badge>
                 </div>
                 <p className="mt-0.5 text-xs text-slate-500">{detail}</p>
+                {item.detailsWaiting?.length ? (
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    NearCart is checking your new {item.detailsWaiting.join(' and ')}. Customers see the old {item.detailsWaiting.length > 1 ? 'ones' : 'one'} until then.
+                  </p>
+                ) : null}
                 {item.ordersWhileClosed?.length ? (
                   <div className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
                     <p className="font-medium">

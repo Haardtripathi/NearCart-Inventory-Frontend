@@ -198,6 +198,9 @@ export interface Branch extends LocalizedRecord {
   ownDriverPaysAtPickup?: boolean
   /** Where drivers send the money for the goods by UPI. Missing on an older backend. */
   upiId?: Nullable<string>
+  /** Food licence and GST number, shown to customers. Missing on an older backend. */
+  fssaiNumber?: Nullable<string>
+  gstin?: Nullable<string>
 }
 
 export interface BranchSummary {

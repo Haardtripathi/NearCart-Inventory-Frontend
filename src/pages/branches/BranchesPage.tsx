@@ -50,6 +50,8 @@ const branchSchema = z.object({
   isActive: z.boolean().default(true),
   ownDriverPaysAtPickup: z.boolean().optional(),
   upiId: z.string().trim().regex(/^$|^[a-zA-Z0-9._-]{2,100}@[a-zA-Z][a-zA-Z0-9.-]{1,60}$/, 'Looks like shopname@bank').optional(),
+  fssaiNumber: z.string().transform((value) => value.replace(/\s/g, '')).pipe(z.string().regex(/^$|^\d{14}$/, 'It has 14 digits. You find it on your licence.')).optional(),
+  gstin: z.string().transform((value) => value.replace(/\s/g, '').toUpperCase()).pipe(z.string().regex(/^$|^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, 'It looks like 24ABCDE1234F1Z5.')).optional(),
 })
 
 // Explicit input/output split needed because `optionalCoordinate` is a `z.preprocess` schema:
@@ -121,6 +123,8 @@ export function BranchesPage() {
       isActive: true,
       ownDriverPaysAtPickup: undefined,
       upiId: '',
+      fssaiNumber: '',
+      gstin: '',
     })
     setIsDialogOpen(true)
   }
@@ -144,12 +148,19 @@ export function BranchesPage() {
       isActive: branch.isActive,
       ownDriverPaysAtPickup: branch.ownDriverPaysAtPickup,
       upiId: branch.upiId ?? '',
+      fssaiNumber: branch.fssaiNumber ?? '',
+      gstin: branch.gstin ?? '',
     })
     setIsDialogOpen(true)
   }
 
-  const onSubmit = form.handleSubmit(async ({ upiId, ...rest }) => {
-    const values = { ...rest, ...(upiId || editingBranch?.upiId ? { upiId: upiId || null } : {}) }
+  const onSubmit = form.handleSubmit(async ({ upiId, fssaiNumber, gstin, ...rest }) => {
+    const values = {
+      ...rest,
+      ...(upiId || editingBranch?.upiId ? { upiId: upiId || null } : {}),
+      ...(fssaiNumber || editingBranch?.fssaiNumber ? { fssaiNumber: fssaiNumber || null } : {}),
+      ...(gstin || editingBranch?.gstin ? { gstin: gstin || null } : {}),
+    }
     try {
       if (editingBranch) {
         await updateBranchMutation.mutateAsync({ id: editingBranch.id, payload: values })
@@ -319,6 +330,12 @@ export function BranchesPage() {
                   </FormField>
                   <FormField label="Shop UPI ID" description="Drivers who pay for the goods by UPI send the money here." error={form.formState.errors.upiId?.message}>
                     <Input placeholder="shopname@bank" autoCapitalize="none" {...form.register('upiId')} />
+                  </FormField>
+                  <FormField label="Food licence number (FSSAI)" description="Customers see it on your shop page and on their bill." error={form.formState.errors.fssaiNumber?.message}>
+                    <Input inputMode="numeric" {...form.register('fssaiNumber')} />
+                  </FormField>
+                  <FormField label="GST number" description="Customers see it on your shop page and on their bill." error={form.formState.errors.gstin?.message}>
+                    <Input autoCapitalize="characters" {...form.register('gstin')} />
                   </FormField>
                 </div>
               </DisclosurePanel>

@@ -93,6 +93,21 @@ export function useCreateOrganizationMutation() {
   })
 }
 
+/** The name of the shop that is open now. Owners only. */
+export function useRenameShopMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (name: string) => unwrapResponse<{ id: string; name: string }>(api.patch('/organizations/name', { name })),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['organizations'] }),
+        queryClient.invalidateQueries({ queryKey: authKeys.me }),
+      ])
+    },
+  })
+}
+
 export function useAddOrganizationIndustryMutation() {
   const queryClient = useQueryClient()
 

@@ -13,6 +13,7 @@ import { Badge, Button, Input } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 import { useHealthQuery, useLocalizationContextQuery } from '@/features/meta/meta.api'
 import { useChangePasswordMutation } from '@/features/auth/auth.api'
+import { useRenameShopMutation } from '@/features/organizations/organizations.api'
 import { usePageVisibilityQuery, useUpdatePageVisibilityMutation } from '@/features/organizations/pageVisibility.api'
 import { normalizeBackendLanguage } from '@/lib/locale'
 import { formatDateTime, parseApiError } from '@/lib/utils'
@@ -31,6 +32,46 @@ const passwordSchema = z
   })
 
 type PasswordFormValues = z.infer<typeof passwordSchema>
+
+/** A name typed wrong at sign-up, or a shop with a new sign. */
+function ShopNameSection() {
+  const { role, memberships, activeOrganizationId } = useAuth()
+  const current = memberships.find((membership) => membership.organizationId === activeOrganizationId)?.organization.name
+  const rename = useRenameShopMutation()
+  const [typed, setTyped] = useState<string | null>(null)
+  const name = (typed ?? current ?? '').trim()
+
+  if (!current || !PAGE_VISIBILITY_ADMIN_ROLES.includes(role ?? '')) {
+    return null
+  }
+
+  const save = async () => {
+    try {
+      await rename.mutateAsync(name)
+      setTyped(null)
+      toast.success('Shop name changed')
+    } catch (error) {
+      toast.error(parseApiError(error).message)
+    }
+  }
+
+  return (
+    <SectionCard title="Shop name" description="Customers see a new name after NearCart has checked it.">
+      <form
+        className="flex max-w-md items-end gap-3"
+        onSubmit={(event) => {
+          event.preventDefault()
+          void save()
+        }}
+      >
+        <Input aria-label="Shop name" maxLength={80} value={typed ?? current} onChange={(event) => setTyped(event.target.value)} />
+        <Button type="submit" disabled={name.length < 2 || name === current} loading={rename.isPending} loadingText="Saving">
+          Save
+        </Button>
+      </form>
+    </SectionCard>
+  )
+}
 
 function SidebarPagesSection() {
   const { role } = useAuth()
@@ -145,6 +186,8 @@ export function SettingsPage() {
             <DetailItem label={t('lastLogin')} value={formatDateTime(user?.lastLoginAt)} />
           </DetailGrid>
         </SectionCard>
+
+        <ShopNameSection />
 
         <SectionCard title={t('preferredLanguage')} description={t('preferredLanguageDescription')}>
           <div className="max-w-xs">

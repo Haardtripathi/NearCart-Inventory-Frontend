@@ -55,6 +55,8 @@ export interface ShopStatusItem {
   holidays?: ShopHoliday[]
   /** PENDING = waiting for NearCart to approve it; customers don't see the shop yet. */
   approvalStatus?: 'PENDING' | 'APPROVED' | 'REJECTED'
+  /** Changes NearCart still has to agree to; customers see the old ones until then. */
+  detailsWaiting?: Array<'name' | 'address'>
   /** Orders for later that fall on a time this shop is now closed. */
   ordersWhileClosed?: Array<{ id: string; orderNumber: string; when: string }>
 }
