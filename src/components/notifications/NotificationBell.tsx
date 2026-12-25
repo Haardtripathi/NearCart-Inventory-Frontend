@@ -32,6 +32,7 @@ const NOTIFICATION_ICON_BY_TYPE: Record<string, { icon: LucideIcon; className: s
   // The driver paid, owes or gets money back. Opens the order.
   GOODS_PAYMENT: { icon: Banknote, className: 'bg-amber-50 text-amber-700' },
   SHOP_LISTING: { icon: Store, className: 'bg-emerald-50 text-emerald-700' },
+  SHOP_AUTO_CLOSED: { icon: Store, className: 'bg-rose-50 text-rose-600' },
 }
 
 function getNotificationVisual(type: string) {
@@ -55,7 +56,7 @@ function resolveNotificationLink(notification: NotificationLog): string | null {
   if (typeof salesOrderId === 'string' && salesOrderId.length > 0) {
     return `/sales-orders/${salesOrderId}`
   }
-  if (notification.type === 'SHOP_LISTING') {
+  if (notification.type === 'SHOP_LISTING' || notification.type === 'SHOP_AUTO_CLOSED') {
     return '/dashboard'
   }
 

@@ -6,8 +6,17 @@ import { Badge, Button, Dialog, DialogContent, DialogDescription, DialogHeader, 
 import { usePermissions } from '@/hooks/usePermissions'
 import { parseApiError } from '@/lib/utils'
 
-import { hoursState, useShopSetupQuery,
-  useShopStatusQuery, useUpdateShopStatusMutation, type ShopStatusItem, type ShopTodayStatus } from './shop-status.api'
+import { ShopCalendarDialog } from './ShopCalendarDialog'
+import {
+  hoursState,
+  useShopSetupQuery,
+  useShopStatusQuery,
+  useUpdateShopScheduleMutation,
+  useUpdateShopStatusMutation,
+  type ShopScheduleChanges,
+  type ShopStatusItem,
+  type ShopTodayStatus,
+} from './shop-status.api'
 
 const DEFAULT_OPENING = '07:00'
 const DEFAULT_CLOSING = '22:00'
@@ -51,6 +60,8 @@ export function ShopStatusPanel() {
   // Read so that every poll renders again, even with the same data: opening hours start and end by the clock.
   void statusQuery.dataUpdatedAt
   const mutation = useUpdateShopStatusMutation()
+  const schedule = useUpdateShopScheduleMutation()
+  const [calendarTarget, setCalendarTarget] = useState<Target | null>(null)
   const [openTarget, setOpenTarget] = useState<Target | null>(null)
   const [closeTarget, setCloseTarget] = useState<Target | null>(null)
   const [openingTime, setOpeningTime] = useState(DEFAULT_OPENING)
@@ -128,6 +139,16 @@ export function ShopStatusPanel() {
     }
   }
 
+  const saveSchedule = async (target: Target, changes: ShopScheduleChanges, done: string) => {
+    try {
+      await schedule.mutateAsync({ ...changes, branchId: targetBranchId(target) })
+      toast.success(done)
+      setCalendarTarget(null)
+    } catch (error) {
+      toast.error(parseApiError(error).message || "That wasn't saved")
+    }
+  }
+
   return (
     <SectionCard
       title="Open for NearCart orders today"
@@ -145,6 +166,9 @@ export function ShopStatusPanel() {
             <Button size="sm" variant="outline" onClick={() => startClose({ kind: 'all' })} disabled={mutation.isPending}>
               Close all
             </Button>
+            <Button size="sm" variant="outline" onClick={() => setCalendarTarget({ kind: 'all' })}>
+              Break and days off
+            </Button>
           </div>
         ) : null
       }
@@ -153,8 +177,12 @@ export function ShopStatusPanel() {
         {items.map((item) => {
           // Opened for the day, but outside the hours: customers can't order right now.
           const outside = item.todayStatus === 'OPEN' && hoursState(item) !== 'WITHIN' ? hoursState(item) : null
+          // Paused or on a break: NearCart says until when.
+          const away = item.todayStatus === 'OPEN' && (item.closedKind === 'PAUSED' || item.closedKind === 'BREAK') ? item.closedKind : null
           const badge = isApproved(item)
-            ? outside
+            ? away
+              ? { tone: 'warning' as const, label: item.openNote ?? '' }
+              : outside
               ? { tone: 'warning' as const, label: outside === 'BEFORE_OPENING' ? `Opens at ${formatClock(item.openingTime)}` : `Closed at ${formatClock(item.closingTime)}` }
               : STATUS_BADGE[item.todayStatus]
             : item.approvalStatus === 'REJECTED'
@@ -165,6 +193,10 @@ export function ShopStatusPanel() {
             ? item.approvalStatus === 'REJECTED'
               ? "Customers can't see this shop. Contact NearCart support to find out why."
               : 'Customers will see this shop once NearCart approves it.'
+            : away === 'PAUSED'
+              ? 'Customers see that you are busy. New orders start again by themselves.'
+            : away === 'BREAK'
+              ? 'Your daily break. Customers see when you open again.'
             : item.todayStatus === 'OPEN'
               ? outside === 'AFTER_CLOSING'
                 ? "Today's hours are over. Change them to keep taking orders."
@@ -187,6 +219,25 @@ export function ShopStatusPanel() {
               </div>
               {canSwitch(item) ? (
                 <div className="flex flex-wrap gap-2">
+                  {item.takingOrders !== undefined ? (
+                    <Button size="sm" variant="ghost" onClick={() => setCalendarTarget({ kind: 'one', item })}>
+                      Break and days off
+                    </Button>
+                  ) : null}
+                  {away === 'PAUSED' ? (
+                    <Button size="sm" loading={schedule.isPending} onClick={() => void saveSchedule({ kind: 'one', item }, { pauseMinutes: null }, 'Customers can order again')}>
+                      Take orders again
+                    </Button>
+                  ) : item.takingOrders ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={schedule.isPending}
+                      onClick={() => void saveSchedule({ kind: 'one', item }, { pauseMinutes: 30 }, 'No new orders for 30 minutes')}
+                    >
+                      Pause 30 min
+                    </Button>
+                  ) : null}
                   {item.todayStatus === 'OPEN' ? (
                     <>
                       <Button size="sm" variant="outline" onClick={() => startOpen({ kind: 'one', item })} disabled={mutation.isPending}>
@@ -215,6 +266,16 @@ export function ShopStatusPanel() {
         })}
       </ul>
       {!canManage ? <p className="mt-3 text-xs text-slate-500">Only the shop owner or a manager can change this.</p> : null}
+
+      {calendarTarget ? (
+        <ShopCalendarDialog
+          item={calendarTarget.kind === 'one' ? calendarTarget.item : items[0]}
+          label={targetLabel(calendarTarget)}
+          saving={schedule.isPending}
+          onSave={(changes) => void saveSchedule(calendarTarget, changes, 'Break and days off saved')}
+          onClose={() => setCalendarTarget(null)}
+        />
+      ) : null}
 
       <Dialog open={openTarget !== null} onOpenChange={(open) => (open ? null : setOpenTarget(null))}>
         <DialogContent className="max-w-md">

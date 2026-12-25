@@ -13,6 +13,22 @@ import { useAuthStore } from '@/store/auth.store'
  */
 export type ShopTodayStatus = 'OPEN' | 'CLOSED' | 'PENDING_CONFIRMATION'
 
+export interface ShopHoliday {
+  /** India dates, "YYYY-MM-DD", both included. */
+  from: string
+  to: string
+  reason?: string
+}
+
+/** Only the fields sent are changed. */
+export interface ShopScheduleChanges {
+  breakTime?: { from: string; to: string } | null
+  weeklyOffDays?: number[]
+  holidays?: ShopHoliday[]
+  /** null = take orders again now. */
+  pauseMinutes?: number | null
+}
+
 export interface ShopStatusItem {
   shopId: string
   name: string
@@ -26,6 +42,17 @@ export interface ShopStatusItem {
   /** 24h "HH:MM" (null when never set). */
   openingTime?: string | null
   closingTime?: string | null
+  // Below: since 2026-12-25; an older server leaves them out.
+  /** Whether customers can order at this moment. */
+  takingOrders?: boolean
+  /** What customers read while they can't: "Break till 4:00 PM". */
+  openNote?: string | null
+  closedKind?: 'TODAY' | 'PLANNED' | 'PAUSED' | 'BREAK' | 'HOURS' | null
+  breakStart?: string | null
+  breakEnd?: string | null
+  /** 0 = Sunday. */
+  weeklyOffDays?: number[]
+  holidays?: ShopHoliday[]
   /** PENDING = waiting for NearCart to approve it; customers don't see the shop yet. */
   approvalStatus?: 'PENDING' | 'APPROVED' | 'REJECTED'
 }
@@ -152,5 +179,16 @@ export function useUpdateShopStatusMutation() {
     onSettled: async () => {
       await queryClient.invalidateQueries({ queryKey: shopStatusKeys.all })
     },
+  })
+}
+
+/** PATCH /api/shop-status/schedule: break, days off, holidays, pause. Managers only. */
+export function useUpdateShopScheduleMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (payload: ShopScheduleChanges & { branchId?: string }) =>
+      unwrapResponse<{ items: ShopStatusItem[] }>(api.patch('/shop-status/schedule', payload)),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: shopStatusKeys.all }),
   })
 }
