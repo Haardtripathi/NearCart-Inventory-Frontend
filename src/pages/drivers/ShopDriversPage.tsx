@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'react-hot-toast'
 
 import { useBranchesQuery } from '@/features/branches/branches.api'
-import { useCreateShopDriverCodeMutation, useRemoveShopDriverMutation, useShopDriversQuery } from '@/features/drivers/drivers.api'
+import { formatDriverRating, useCreateShopDriverCodeMutation, useRemoveShopDriverMutation, useShopDriversQuery } from '@/features/drivers/drivers.api'
 import { ConfirmDialog, DataTable, EmptyState, ErrorState, FilterBar, InlineNotice, LoadingState, PageHeader, SectionCard, StatusBadge } from '@/components/common'
 import { Badge, Button, OptionSelect } from '@/components/ui'
 import { usePermissions } from '@/hooks/usePermissions'
@@ -135,6 +135,7 @@ export function ShopDriversPage() {
                         {driver.phone} · {driver.vehicleType}
                         {driver.vehicleNumber ? ` · ${driver.vehicleNumber}` : ''}
                       </p>
+                      {driver.rating ? <p className="text-xs text-slate-500">{formatDriverRating(driver.rating)}</p> : null}
                     </div>
                   ),
                 },

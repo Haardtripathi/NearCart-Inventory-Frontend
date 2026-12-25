@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'react-hot-toast'
 
-import { usePlatformDriversQuery, useSuspendDriverMutation, useVerifyDriverMutation } from '@/features/drivers/drivers.api'
+import { formatDriverRating, usePlatformDriversQuery, useSuspendDriverMutation, useVerifyDriverMutation } from '@/features/drivers/drivers.api'
 import { usePermissions } from '@/hooks/usePermissions'
 import { AccessDeniedPage } from '@/pages/errors/AccessDeniedPage'
 import { ConfirmDialog, DataTable, EmptyState, ErrorState, FilterBar, LoadingState, PageHeader, PaginationControls, StatusBadge } from '@/components/common'
@@ -78,6 +78,7 @@ export function DriversPage() {
                 <div>
                   <p className="font-medium text-slate-900">{driver.fullName}</p>
                   <p className="text-xs text-slate-500">{driver.phone}{driver.email ? ` · ${driver.email}` : ''}</p>
+                  {driver.rating ? <p className="text-xs text-slate-500">{formatDriverRating(driver.rating)}</p> : null}
                 </div>
               ),
             },

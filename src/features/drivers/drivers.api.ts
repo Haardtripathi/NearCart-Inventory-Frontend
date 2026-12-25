@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api, unwrapResponse } from '@/lib/axios'
-import type { Driver, DriverShopCode, DriverStatus, DriverSummary, ListState, ShopDriver } from '@/types/common'
+import type { Driver, DriverRating, DriverShopCode, DriverStatus, DriverSummary, ListState, ShopDriver } from '@/types/common'
 
 /**
  * Platform-wide gig-driver pool (Swiggy/Zomato-style) — see PHASE1_REQUIREMENTS.md
@@ -149,3 +149,6 @@ export function useRemoveShopDriverMutation() {
     },
   })
 }
+
+/** "4.6 ★ from 12 customers" */
+export const formatDriverRating = ({ average, count }: DriverRating) => `${average.toFixed(1)} ★ from ${count} customer${count === 1 ? '' : 's'}`

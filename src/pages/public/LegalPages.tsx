@@ -3,6 +3,7 @@ import { ArrowLeft, Package2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { Button, Card } from '@/components/ui'
+import { api } from '@/lib/axios'
 
 interface LegalSection {
   title: string
@@ -13,12 +14,15 @@ function PublicPageLayout({
   title,
   description,
   sections,
+  fullText,
   pageTitle,
   pageDescription,
 }: {
   title: string
   description: string
   sections: LegalSection[]
+  /** The complete text for all of NearCart, served by the API: shops, customers and drivers read the same one. */
+  fullText: { label: string; path: string }
   pageTitle: string
   pageDescription: string
 }) {
@@ -69,6 +73,14 @@ function PublicPageLayout({
             <p className="text-[0.72rem] font-semibold uppercase tracking-[0.22em] text-primary">NearCart Inventory</p>
             <h1 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-[2.4rem]">{title}</h1>
             <p className="text-sm leading-7 text-slate-600 sm:text-base">{description}</p>
+            <a
+              className="inline-block text-sm font-semibold text-primary underline underline-offset-4"
+              href={`${api.defaults.baseURL}${fullText.path}`}
+              rel="noreferrer"
+              target="_blank"
+            >
+              {fullText.label}
+            </a>
           </div>
 
           {/* Nested stagger-in for the sections themselves, one tier behind the outer stagger. */}
@@ -88,9 +100,6 @@ function PublicPageLayout({
           </div>
         </Card>
 
-        <p className="px-1 text-sm text-slate-500">
-          These pages are lightweight public placeholders so visitors have clear footer destinations from the homepage.
-        </p>
       </div>
     </div>
   )
@@ -101,6 +110,7 @@ export function PrivacyPage() {
     <PublicPageLayout
       title="Privacy"
       description="NearCart Inventory is built to help local businesses manage stock and product records with a practical, trustworthy workflow."
+      fullText={{ label: 'Read the full privacy policy', path: '/meta/legal/privacy' }}
       pageTitle="Privacy | NearCart Inventory"
       pageDescription="Privacy information for the public NearCart Inventory website."
       sections={[
@@ -135,6 +145,7 @@ export function TermsPage() {
     <PublicPageLayout
       title="Terms"
       description="These basic public terms explain the purpose of the NearCart Inventory website and set expectations in a straightforward way."
+      fullText={{ label: 'Read the full terms', path: '/meta/legal/terms' }}
       pageTitle="Terms | NearCart Inventory"
       pageDescription="Terms information for the public NearCart Inventory website."
       sections={[
@@ -156,7 +167,6 @@ export function TermsPage() {
           title: 'Service expectations',
           paragraphs: [
             'The product should aim to stay practical, simple, and reliable, but businesses should still review important inventory decisions before acting on them.',
-            'These lightweight terms are placeholders for the public homepage experience and can be replaced later with full legal copy when available.',
           ],
         },
       ]}

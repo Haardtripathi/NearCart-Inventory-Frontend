@@ -75,8 +75,13 @@ const productSchema = z.object({
   // The price starts at 0, and a ₹0 product would really be sold for nothing.
   if (product.productType === 'RAW_MATERIAL') return
   product.variants.forEach((variant, index) => {
-    if (variant.sellingPrice > 0) return
-    context.addIssue({ code: 'custom', path: ['variants', index, 'sellingPrice'], message: 'Enter the selling price' })
+    const message =
+      variant.sellingPrice <= 0
+        ? 'Enter the selling price'
+        : variant.mrp && variant.sellingPrice > variant.mrp
+          ? `Can't be more than the MRP (₹${variant.mrp}).`
+          : null
+    if (message) context.addIssue({ code: 'custom', path: ['variants', index, 'sellingPrice'], message })
   })
 })
 
@@ -109,6 +114,9 @@ function VariantEditor({
     control,
     name: `variants.${index}.name`,
   })
+  const [sellingPrice, mrp] = useWatch({ control, name: [`variants.${index}.sellingPrice`, `variants.${index}.mrp`] }).map(Number)
+  // A slipped digit ("5" for 50) is the usual reason for a price far below the MRP.
+  const lowPrice = sellingPrice! > 0 && sellingPrice! * 2 < mrp!
   const sku = useWatch({
     control,
     name: `variants.${index}.sku`,
@@ -168,7 +176,7 @@ function VariantEditor({
           </FormField>
         )} />
         <Controller control={control} name={`variants.${index}.sellingPrice`} render={({ field, fieldState }) => (
-          <FormField label={t('sellingPrice')} error={fieldState.error?.message} required>
+          <FormField label={t('sellingPrice')} description={lowPrice ? 'Less than half of the MRP. Is it right?' : undefined} error={fieldState.error?.message} required>
             <Input step="0.01" type="number" value={field.value == null ? '' : String(field.value)} onChange={field.onChange} onBlur={field.onBlur} name={field.name} ref={field.ref} />
           </FormField>
         )} />

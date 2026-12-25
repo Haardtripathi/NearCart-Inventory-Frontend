@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { SetupCard } from '@/pages/dashboard/SetupCard'
 import { WantedCard } from '@/pages/dashboard/WantedCard'
 import { useDashboardQuery, useTodayQuery, type TodayFigures } from '@/features/dashboard/dashboard.api'
+import { NoticeBanners } from '@/features/notices/NoticeBanners'
 import { ShopStatusPanel } from '@/features/shop-status/ShopStatusPanel'
 import { MovementReference } from '@/components/inventory/MovementReference'
 import { CurrencyText, QuantityText } from '@/components/inventory/selectors'
@@ -102,6 +103,8 @@ export function DashboardPage() {
           </Button>
         }
       />
+
+      <NoticeBanners />
 
       <SetupCard />
 

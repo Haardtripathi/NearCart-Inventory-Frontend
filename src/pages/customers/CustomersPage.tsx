@@ -7,13 +7,14 @@ import { toast } from 'react-hot-toast'
 import { Plus } from 'lucide-react'
 
 import { useCreateCustomerMutation, useCustomersQuery, useDeleteCustomerMutation, useUpdateCustomerMutation } from '@/features/customers/customers.api'
+import { useBlockedCustomersQuery, useUnblockCustomerMutation } from '@/features/customers/blocked-customers.api'
 import { usePermissions } from '@/hooks/usePermissions'
 import { useDebounce } from '@/hooks/useDebounce'
-import { ConfirmDialog, DataTable, EmptyState, FilterBar, LoadingState, PageHeader, PaginationControls, SearchInput, StatusBadge } from '@/components/common'
+import { ConfirmDialog, DataTable, EmptyState, FilterBar, LoadingState, PageHeader, PaginationControls, SearchInput, SectionCard, StatusBadge } from '@/components/common'
 import { CheckboxField, FormField } from '@/components/forms'
 import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input, Textarea } from '@/components/ui'
 import type { Customer } from '@/types/common'
-import { getDisplayName, parseApiError } from '@/lib/utils'
+import { formatDateTime, getDisplayName, parseApiError } from '@/lib/utils'
 
 const customerSchema = z.object({
   name: z.string().trim().min(1),
@@ -118,6 +119,7 @@ export function CustomersPage() {
         />
       </div>
       <PaginationControls pagination={customersQuery.data?.pagination} onPageChange={setPage} />
+      <BlockedCustomers />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-2xl">
@@ -176,5 +178,68 @@ export function CustomersPage() {
         }}
       />
     </div>
+  )
+}
+
+/** People this shop takes no NearCart orders from. They are blocked from an order of theirs. */
+function BlockedCustomers() {
+  const canManage = usePermissions().canManageSalesOrderLifecycle
+  const blocked = useBlockedCustomersQuery()
+  const unblock = useUnblockCustomerMutation()
+  const [allowing, setAllowing] = useState<{ id: string; name: string } | null>(null)
+  const items = blocked.data?.items ?? []
+
+  return (
+    <SectionCard title="Blocked customers" description="They can't place new orders with your shop.">
+      {blocked.isPending ? (
+        <p className="text-sm text-slate-500">Loading…</p>
+      ) : blocked.isError ? (
+        <p className="text-sm text-slate-600">
+          {parseApiError(blocked.error).message}{' '}
+          <button type="button" className="font-semibold underline underline-offset-4" onClick={() => void blocked.refetch()}>
+            Try again
+          </button>
+        </p>
+      ) : items.length === 0 ? (
+        <p className="text-sm text-slate-500">Nobody is blocked. If someone keeps refusing orders, open one of their orders and click “Block this customer”.</p>
+      ) : (
+        <ul className="divide-y divide-slate-100">
+          {items.map((customer) => (
+            <li key={customer.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <div>
+                <p className="font-medium text-slate-900">{customer.name}</p>
+                <p className="text-xs text-slate-500">
+                  {customer.phone} · since {formatDateTime(customer.createdAt)}
+                </p>
+                {customer.reason ? <p className="text-xs text-slate-500">{customer.reason}</p> : null}
+              </div>
+              {canManage ? (
+                <Button size="sm" variant="outline" onClick={() => setAllowing(customer)}>
+                  Allow
+                </Button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+      <ConfirmDialog
+        open={allowing !== null}
+        onOpenChange={(open) => (open ? undefined : setAllowing(null))}
+        title={`Take orders from ${allowing?.name ?? 'this customer'} again?`}
+        description="They can order from your shop at once."
+        confirmLabel="Allow"
+        loading={unblock.isPending}
+        onConfirm={async () => {
+          if (!allowing) return
+          try {
+            await unblock.mutateAsync(allowing.id)
+            toast.success(`${allowing.name} can order again`)
+            setAllowing(null)
+          } catch (error) {
+            toast.error(parseApiError(error).message)
+          }
+        }}
+      />
+    </SectionCard>
   )
 }

@@ -318,8 +318,15 @@ export interface Driver {
   vehicleType: string
   vehicleNumber: string
   status: DriverStatus
+  rating?: DriverRating | null
   createdAt?: string
   updatedAt?: string
+}
+
+/** The customers' stars. Null until enough people have rated the driver. */
+export interface DriverRating {
+  average: number
+  count: number
 }
 
 /**
@@ -351,6 +358,7 @@ export interface ShopDriver {
   branch: { id: string; name: string }
   isOnline: boolean
   isBusy: boolean
+  rating?: DriverRating | null
 }
 
 /** POST /api/drivers/shop-codes — one-time, single-driver, ~3-minute store code for a branch. */

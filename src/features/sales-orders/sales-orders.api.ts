@@ -1,10 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api, unwrapResponse } from '@/lib/axios'
 import { useAuthStore } from '@/store/auth.store'
 import type { PaginatedResponse } from '@/types/api'
 import type { PaymentStatus, OrderSource, SalesOrderStatus } from '@/types/common'
-import type { SalesOrder, SalesOrderPayload } from '@/types/inventory'
+import type { ReplacementChoice, SalesOrder, SalesOrderPayload } from '@/types/inventory'
 
 export interface SalesOrderFilters {
   page?: number
@@ -226,14 +226,15 @@ export function useAssignSalesOrderDriverMutation() {
 }
 
 // READY order with no driver -> let NearCart pick the nearest free driver (or re-pick after an
-// own driver declined/timed out). `POST /api/sales-orders/:id/dispatch`.
+// own driver declined/timed out). OWN_DRIVER without a driver only works for an order packed long
+// before its hour: it settles who delivers. `POST /api/sales-orders/:id/dispatch`.
 export function useDispatchSalesOrderMutation() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async (id: string) =>
-      unwrapResponse<SalesOrder>(api.post(`/sales-orders/${id}/dispatch`, { dispatchMode: 'NEARCART' })),
-    onSuccess: async (_, id) => {
+    mutationFn: async ({ id, dispatchMode = 'NEARCART' }: { id: string; dispatchMode?: 'NEARCART' | 'OWN_DRIVER' }) =>
+      unwrapResponse<SalesOrder>(api.post(`/sales-orders/${id}/dispatch`, { dispatchMode })),
+    onSuccess: async (_, { id }) => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['sales-orders'] }),
         queryClient.invalidateQueries({ queryKey: salesOrdersKeys.detail(id) }),
@@ -259,7 +260,7 @@ export function useReplaceSalesOrderDriverMutation() {
 export interface ProposePartialPayload {
   id: string
   /** Every order line with what the shop can supply (0 = none), never more than ordered. */
-  items: Array<{ salesOrderItemId: string; availableQuantity: number }>
+  items: Array<{ salesOrderItemId: string; availableQuantity: number; replacement?: { variantId: string; quantity: number } }>
   /** Optional one-liner the customer sees. */
   note?: string
 }
@@ -279,6 +280,18 @@ export function usePricePhotoItemsMutation() {
         queryClient.invalidateQueries({ queryKey: salesOrdersKeys.detail(variables.id) }),
       ])
     },
+  })
+}
+
+/** What to offer for an item the shop is short of. Without a term: the closest things in stock. */
+export function useReplacementsQuery(orderId: string, itemId: string, search: string) {
+  return useQuery({
+    queryKey: ['sales-orders', 'replacements', orderId, itemId, search] as const,
+    queryFn: () =>
+      unwrapResponse<{ items: ReplacementChoice[] }>(
+        api.get(`/sales-orders/${orderId}/items/${itemId}/replacements`, { params: search ? { search } : undefined }),
+      ),
+    placeholderData: keepPreviousData,
   })
 }
 

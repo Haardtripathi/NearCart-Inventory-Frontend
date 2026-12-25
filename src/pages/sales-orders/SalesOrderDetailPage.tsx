@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router-dom'
 import { toast } from 'react-hot-toast'
+import { useQueryClient } from '@tanstack/react-query'
 
 import {
   useAssignSalesOrderDriverMutation,
@@ -24,6 +25,9 @@ import { customerPaymentLabel, giveBackNote, moneyOfOrder, rupees } from '@/feat
 import { GoodsPaymentCard } from '@/features/goods-payments/GoodsPaymentCard'
 import { DeliveryChips } from '@/features/sales-orders/DeliveryChips'
 import { driverStatusText } from '@/features/sales-orders/driver-status'
+import { atText, laterText } from '@/features/sales-orders/delivery-window'
+import { useBlockCustomerMutation, useUnblockCustomerMutation } from '@/features/customers/blocked-customers.api'
+import { historyText } from '@/features/customers/customer-history'
 import { deliveredFacts, roadNote } from '@/features/sales-orders/order-road'
 import { CurrencyText, QuantityText } from '@/components/inventory/selectors'
 import { ConfirmDialog, DataTable, DetailGrid, DetailItem, EmptyState, ErrorState, InlineNotice, LoadingState, PageHeader, SectionCard, StatusBadge } from '@/components/common'
@@ -54,6 +58,10 @@ export function SalesOrderDetailPage() {
   const [replacementReason, setReplacementReason] = useState('')
   const [readyMode, setReadyMode] = useState<'NEARCART' | 'OWN_DRIVER'>('NEARCART')
   const [readyDriverId, setReadyDriverId] = useState('')
+  const [blockOpen, setBlockOpen] = useState(false)
+  const blockMutation = useBlockCustomerMutation(id ?? '')
+  const unblockMutation = useUnblockCustomerMutation()
+  const queryClient = useQueryClient()
   const proposeMutation = useProposePartialSalesOrderMutation()
   const orderQuery = useSalesOrderQuery(id)
   const confirmMutation = useConfirmSalesOrderMutation()
@@ -66,15 +74,18 @@ export function SalesOrderDetailPage() {
   // every order-detail view (DRAFT/CONFIRMED/DELIVERED orders never render the assign-driver UI).
   // Delivery batching: a combinedDelivery order can only go with NearCart's driver, and a held
   // order is waiting on purpose to share a trip — neither gets the manual assign-driver picker.
-  const holdNow = useNow(30_000, Boolean(orderQuery.data?.dispatchHold || orderQuery.data?.deliveryDelay))
+  const holdNow = useNow(30_000, Boolean(orderQuery.data?.dispatchHold || orderQuery.data?.deliveryDelay || orderQuery.data?.driverCalledAt))
   const holdText = orderQuery.data ? dispatchHoldText(orderQuery.data, holdNow) : null
+  const later = orderQuery.data ? laterText(orderQuery.data, holdNow) : null
+  /** Packed long before the hour the customer chose: only who delivers is settled now. */
+  const calledAt = orderQuery.data?.driverCalledAt && Date.parse(orderQuery.data.driverCalledAt) > holdNow ? atText(orderQuery.data.driverCalledAt) : null
   const driverStatus = orderQuery.data ? driverStatusText(orderQuery.data) : null
   const road = orderQuery.data ? roadNote(orderQuery.data, holdNow) : null
   const facts = orderQuery.data ? deliveredFacts(orderQuery.data) : { paid: null, far: null }
-  const assignLocked = orderQuery.data?.combinedDelivery === true || Boolean(holdText)
+  const assignLocked = orderQuery.data?.combinedDelivery === true || Boolean(holdText) || Boolean(later)
   const dispatchMutation = useDispatchSalesOrderMutation()
   const replaceDriverMutation = useReplaceSalesOrderDriverMutation()
-  const ownDriversQuery = useOwnDriverPickerQuery(orderQuery.data?.branchId, readyOpen && readyMode === 'OWN_DRIVER')
+  const ownDriversQuery = useOwnDriverPickerQuery(orderQuery.data?.branchId, readyOpen && readyMode === 'OWN_DRIVER' && !calledAt)
   const verifiedDriversQuery = useVerifiedDriversQuery(
     permissions.canManageSalesOrderLifecycle && orderQuery.data?.status === 'READY' && !orderQuery.data.assignedDriver && !assignLocked,
     { branchId: orderQuery.data?.branchId, shopOnly: orderQuery.data?.driverDispatchMode === 'OWN_DRIVER' },
@@ -110,6 +121,20 @@ export function SalesOrderDetailPage() {
       setCancelOpen(false)
     } catch (error) {
       toast.error(parseApiError(error).message || 'Could not cancel order')
+    }
+  }
+  const history = historyText(order.customerHistory)
+  const unwanted = (driverId: string) => (order.unwantedDriverIds?.includes(driverId) ? ' · the customer asked for someone else' : '')
+  const offersSomething = Boolean(order.partialFulfilment?.replacements?.length)
+  const takesOffer = Boolean(order.partialFulfilment?.replacements?.some((item) => item.accepted))
+  const running = !['DELIVERED', 'CANCELLED', 'REJECTED', 'RETURNED'].includes(order.status)
+  const changeBlock = async (change: () => Promise<unknown>, done: string) => {
+    try {
+      await change()
+      toast.success(done)
+      setBlockOpen(false)
+    } catch (error) {
+      toast.error(parseApiError(error).message)
     }
   }
   const photoItemsOpen = Boolean(order.photoItems) && order.photoItems?.state !== 'ANSWERED'
@@ -216,7 +241,11 @@ export function SalesOrderDetailPage() {
           <DetailItem label="Status" value={<StatusBadge value={order.status} />} />
           {order.rejectionReason ? <DetailItem label="Reason" value={order.rejectionReason} /> : null}
           <DetailItem label="Payment" value={customerPays ? <Badge tone={customerPays.paid ? 'success' : 'warning'}>{customerPays.label}</Badge> : <StatusBadge value={order.paymentStatus} />} />
-          <DetailItem label="Customer" value={order.customer?.name ?? 'Walk-in'} />
+          <DetailItem
+            label="Customer"
+            value={order.customer?.name ?? 'Walk-in'}
+            hint={history ? <span className={history.tone === 'danger' ? 'font-semibold text-rose-700' : ''}>{history.label}</span> : undefined}
+          />
           <DetailItem label="Total" value={<CurrencyText value={order.total} />} />
         </DetailGrid>
         {customerPays ? <p className="mt-3 text-sm text-slate-600">{tMoney('customer.note', { amount: rupees(order.goodsPayment?.amount) })}</p> : null}
@@ -224,15 +253,47 @@ export function SalesOrderDetailPage() {
         {order.combinedDelivery && !['REJECTED', 'CANCELLED', 'RETURNED', 'DELIVERED'].includes(order.status) ? (
           <InlineNotice className="mt-4">{COMBINED_DELIVERY_NOTE}</InlineNotice>
         ) : null}
+        {order.status === 'CONFIRMED' && later ? <InlineNotice className="mt-4">{later}. That is when we call the driver.</InlineNotice> : null}
         {order.notes ? <InlineNotice className="mt-4">{order.notes}</InlineNotice> : null}
+        {order.wishes?.ifMissing === 'SEND_REST' && order.status === 'PENDING' ? (
+          <InlineNotice className="mt-4">If something is missing: send the rest, no need to ask.</InlineNotice>
+        ) : null}
+        {order.customerHistory?.blockedId ? (
+          <InlineNotice className="mt-4" tone="warning">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span>
+                <strong>Blocked.</strong> This customer can't place new orders with you.
+              </span>
+              {permissions.canManageSalesOrderLifecycle ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  loading={unblockMutation.isPending}
+                  onClick={() => void changeBlock(() => unblockMutation.mutateAsync(order.customerHistory!.blockedId!), 'They can order again')}
+                >
+                  Allow again
+                </Button>
+              ) : null}
+            </div>
+          </InlineNotice>
+        ) : order.customerHistory && permissions.canManageSalesOrderLifecycle ? (
+          <button type="button" className="mt-4 block text-sm font-medium text-rose-700 underline-offset-4 hover:underline" onClick={() => setBlockOpen(true)}>
+            Block this customer
+          </button>
+        ) : null}
         {awaitingCustomer ? (
           <InlineNotice className="mt-4" tone="warning">
-            A revised order (some items unavailable) is waiting for the customer to accept or decline. You can confirm once they reply.
+            {offersSomething
+              ? "You offered them something else. Don't pack this order until they choose."
+              : "You told them you can't send everything. Don't pack this order until they approve."}{' '}
+            {offersSomething && order.wishes?.ifMissing === 'SEND_REST'
+              ? 'They said to send the rest if something is missing, so without an answer the rest goes out, if that is at least half of the order.'
+              : "If they say no, or don't reply in time, it is cancelled."}
           </InlineNotice>
         ) : null}
         {order.status === 'PENDING' && partialState === 'CUSTOMER_ACCEPTED' ? (
           <InlineNotice className="mt-4" tone="warning">
-            The customer accepted the revised order. Confirming commits the reduced items and updates stock.
+            {takesOffer ? 'The customer takes what you offered.' : 'The customer takes the shorter order.'} Check that you still have these items, then confirm.
           </InlineNotice>
         ) : null}
         {order.partialFulfilment ? <PartialFulfilmentSummary proposal={order.partialFulfilment} className="mt-4" /> : null}
@@ -265,6 +326,28 @@ export function SalesOrderDetailPage() {
           ) : order.status === 'READY' && holdText ? (
             // Held on purpose so it can share a driver trip — not a "no driver" problem.
             <InlineNotice>{holdText}. NearCart sends a driver automatically.</InlineNotice>
+          ) : later ? (
+            <InlineNotice>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span>{later}.</span>
+                {permissions.canManageSalesOrderLifecycle && !order.combinedDelivery ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    loading={dispatchMutation.isPending}
+                    onClick={async () => {
+                      try {
+                        await dispatchMutation.mutateAsync({ id: order.id, dispatchMode: order.driverDispatchMode === 'OWN_DRIVER' ? 'NEARCART' : 'OWN_DRIVER' })
+                      } catch (error) {
+                        toast.error(parseApiError(error).message)
+                      }
+                    }}
+                  >
+                    {order.driverDispatchMode === 'OWN_DRIVER' ? 'Let NearCart send a driver' : 'Send my own driver instead'}
+                  </Button>
+                ) : null}
+              </div>
+            </InlineNotice>
           ) : order.status === 'READY' && order.combinedDelivery ? (
             <div className="space-y-3">
               <InlineNotice>{COMBINED_DELIVERY_NOTE}</InlineNotice>
@@ -307,7 +390,7 @@ export function SalesOrderDetailPage() {
                       // The backend refuses an offline or busy driver — say so before the click.
                       label: `${driver.fullName} · ${driver.phone} · ${driver.vehicleType}${
                         driver.isOnline === false ? ' · offline' : driver.isBusy ? ' · on a delivery' : ''
-                      }`,
+                      }${unwanted(driver.id)}`,
                     }))}
                     disabled={verifiedDriversQuery.isLoading}
                   />
@@ -335,7 +418,7 @@ export function SalesOrderDetailPage() {
                   loadingText="Finding a driver..."
                   onClick={async () => {
                     try {
-                      const updated = await dispatchMutation.mutateAsync(order.id)
+                      const updated = await dispatchMutation.mutateAsync({ id: order.id })
                       toast.success(updated.assignedDriverId ? 'Driver assigned' : "Looking for a driver — the next free one will be assigned")
                     } catch (error) {
                       toast.error(parseApiError(error).message || 'Could not find a driver')
@@ -451,10 +534,12 @@ export function SalesOrderDetailPage() {
           setPartialOpen(false)
           setRejectOpen(true)
         }}
-        onSubmit={async (payload) => {
+        onSubmit={async (payload, agreedAlready) => {
           try {
             await proposeMutation.mutateAsync({ id: order.id, ...payload })
-            toast.success('Sent to the customer for approval')
+            toast.success(agreedAlready ? 'The customer already agreed. You can pack the rest' : 'Sent to the customer for approval')
+            // The yes comes back by itself within a moment.
+            if (agreedAlready) setTimeout(() => void queryClient.invalidateQueries({ queryKey: ['sales-orders'] }), 2500)
             setPartialOpen(false)
           } catch (error) {
             toast.error(parseApiError(error).message || 'Could not send this to the customer')
@@ -490,8 +575,8 @@ export function SalesOrderDetailPage() {
               </label>
             ) : null}
             {([
-              ['NEARCART', 'NearCart driver', 'The nearest free driver is assigned automatically.'],
-              ['OWN_DRIVER', 'My own driver', "Pick one of this branch's drivers. If they decline, you'll be asked to choose again."],
+              ['NEARCART', 'NearCart driver', calledAt ? `We call the nearest free driver ${calledAt}.` : 'The nearest free driver is assigned automatically.'],
+              ['OWN_DRIVER', 'My own driver', calledAt ? `We remind you ${calledAt} to pick one.` : "Pick one of this branch's drivers. If they decline, you'll be asked to choose again."],
             ] as const).filter(([value]) => value === 'NEARCART' || !replacing?.poolOnly).map(([value, title, subtitle]) => (
               <label
                 key={value}
@@ -513,7 +598,7 @@ export function SalesOrderDetailPage() {
                 </span>
               </label>
             ))}
-            {readyMode === 'OWN_DRIVER' ? (
+            {readyMode === 'OWN_DRIVER' && !calledAt ? (
               ownDriversQuery.isError ? (
                 <InlineNotice tone="warning">
                   <div className="flex flex-wrap items-center justify-between gap-3">
@@ -534,11 +619,11 @@ export function SalesOrderDetailPage() {
                   // Only an online, free driver can take it — the backend refuses the rest.
                   options={(ownDriversQuery.data ?? [])
                     .filter((driver) => driver.isOnline === true && !driver.isBusy)
-                    .map((driver) => ({ value: driver.id, label: `${driver.fullName} · ${driver.phone} · ${driver.vehicleType}` }))}
+                    .map((driver) => ({ value: driver.id, label: `${driver.fullName} · ${driver.phone} · ${driver.vehicleType}${unwanted(driver.id)}` }))}
                 />
               )
             ) : null}
-            {readyMode === 'OWN_DRIVER' && (ownDriversQuery.data ?? []).some((driver) => driver.isOnline !== true || driver.isBusy) ? (
+            {readyMode === 'OWN_DRIVER' && !calledAt && (ownDriversQuery.data ?? []).some((driver) => driver.isOnline !== true || driver.isBusy) ? (
               <p className="text-xs text-slate-500">
                 Not available now:{' '}
                 {(ownDriversQuery.data ?? [])
@@ -550,7 +635,7 @@ export function SalesOrderDetailPage() {
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => setReadyOpen(false)}>Cancel</Button>
               <Button
-                disabled={Boolean(replacing && !replacementReason.trim()) || (readyMode === 'OWN_DRIVER' && !readyDriverId)}
+                disabled={Boolean(replacing && !replacementReason.trim()) || (readyMode === 'OWN_DRIVER' && !calledAt && !readyDriverId)}
                 loading={markReadyMutation.isPending || replaceDriverMutation.isPending}
                 loadingText={replacing ? 'Changing driver...' : 'Marking ready...'}
                 onClick={async () => {
@@ -558,14 +643,16 @@ export function SalesOrderDetailPage() {
                     const choice = {
                       id: order.id,
                       dispatchMode: readyMode,
-                      ...(readyMode === 'OWN_DRIVER' ? { driverId: readyDriverId } : {}),
+                      ...(readyMode === 'OWN_DRIVER' && readyDriverId ? { driverId: readyDriverId } : {}),
                     }
                     const updated = replacing
                       ? await replaceDriverMutation.mutateAsync({ ...choice, ...replacing, reason: replacementReason.trim() })
                       : await markReadyMutation.mutateAsync(choice)
                     const done = replacing ? 'Driver removed' : 'Order ready'
                     toast.success(
-                      readyMode === 'OWN_DRIVER'
+                      calledAt && !replacing
+                        ? `${done}. ${readyMode === 'OWN_DRIVER' ? `We remind you ${calledAt}` : `We call a driver ${calledAt}`}`
+                        : readyMode === 'OWN_DRIVER'
                         ? updated.assignedDriverId
                           ? `${done} — sent to your driver`
                           : `${done} — your driver couldn't take it, pick another`
@@ -598,6 +685,17 @@ export function SalesOrderDetailPage() {
         destructive
         loading={cancelMutation.isPending}
         onConfirm={() => void cancelOrder()}
+      />
+
+      <ConfirmDialog
+        open={blockOpen}
+        onOpenChange={setBlockOpen}
+        title={`Block ${order.customer?.name ?? 'this customer'}?`}
+        description={`They can't place new orders with your shop. ${running ? 'This order goes on as usual. ' : ''}You can allow them again any time under Customers.`}
+        confirmLabel="Block"
+        destructive
+        loading={blockMutation.isPending}
+        onConfirm={() => void changeBlock(() => blockMutation.mutateAsync(), 'Customer blocked')}
       />
 
       <Dialog open={rejectOpen} onOpenChange={setRejectOpen}>

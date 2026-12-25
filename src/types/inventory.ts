@@ -187,6 +187,17 @@ export interface SalesOrder {
   lateAlertLevel?: Nullable<number>
   customerPaidBy?: Nullable<'CASH' | 'UPI'>
   deliveredDistanceM?: Nullable<number>
+  /** What the customer chose at checkout. Null = nothing special. */
+  wishes?: Nullable<{ ifMissing: 'ASK' | 'SEND_REST'; paysWith: number | null }>
+  /** Earlier orders of the same customer here. In the list only on new orders. */
+  customerHistory?: Nullable<CustomerHistory>
+  /** Order page only: the customer asked not to get these drivers again. */
+  unwantedDriverIds?: string[]
+  /** "Order for later": the hour the customer chose. Null = as soon as possible. */
+  deliverFrom?: Nullable<string>
+  deliverUntil?: Nullable<string>
+  /** When a driver is called for such an order. Null once that time has come. */
+  driverCalledAt?: Nullable<string>
   arrivedForPickupAt?: Nullable<string>
   /** Photos the driver took when collecting and delivering. Deleted (null) after 90 days. */
   pickupPhotoUrl?: Nullable<string>
@@ -282,6 +293,41 @@ export interface PartialFulfilment {
   originalTotal?: Nullable<number>
   proposedTotal?: Nullable<number>
   proposedAmountPayable?: Nullable<number>
+  /** What the shop offers for a missing line. Not in the totals until the customer takes it. */
+  replacements?: Nullable<PartialFulfilmentReplacement[]>
+}
+
+export interface PartialFulfilmentReplacement {
+  itemId: string
+  forName: string
+  name: string
+  size?: Nullable<string>
+  quantity: number
+  unitPrice: number
+  lineTotal: number
+  /** Null until the customer answers. */
+  accepted: Nullable<boolean>
+}
+
+/** Something the shop can offer for an item it is short of (GET …/items/:itemId/replacements). */
+export interface ReplacementChoice {
+  productId: string
+  variantId: string
+  name: string
+  size: Nullable<string>
+  brand: Nullable<string>
+  imageUrl: Nullable<string>
+  unitPrice: number
+  /** Null when the shop keeps no count of it. */
+  stockLeft: Nullable<number>
+}
+
+export interface CustomerHistory {
+  delivered: number
+  /** Nobody took these at the door: refused, or not reachable. */
+  notTaken: number
+  /** Set = this shop takes no new orders from them. */
+  blockedId: string | null
 }
 
 export interface DispatchHold {

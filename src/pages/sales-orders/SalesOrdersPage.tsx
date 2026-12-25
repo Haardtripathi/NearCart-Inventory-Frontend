@@ -12,6 +12,9 @@ import { customerPaymentLabel, moneyOfOrder } from '@/features/goods-payments/go
 import { OpenMoneyNotice } from '@/features/goods-payments/OpenMoneyNotice'
 import { OrderMoneyLines } from '@/features/goods-payments/OrderMoneyLines'
 import { DeliveryChips } from '@/features/sales-orders/DeliveryChips'
+import { laterText } from '@/features/sales-orders/delivery-window'
+import { historyText } from '@/features/customers/customer-history'
+import { NoticeBanners } from '@/features/notices/NoticeBanners'
 import { driverStatusText } from '@/features/sales-orders/driver-status'
 import { BranchSelector, CurrencyText } from '@/components/inventory/selectors'
 import { DataTable, EmptyState, ErrorState, FilterBar, LoadingState, PageHeader, PaginationControls, SearchInput, StatusBadge } from '@/components/common'
@@ -44,8 +47,8 @@ export function SalesOrdersPage() {
   }
 
   const ordersQuery = useSalesOrdersQuery({ page, limit: 20, ...filters })
-  // Only ticks while a delivery-batching hold ("up to N min") is on screen.
-  const now = useNow(30_000, (ordersQuery.data?.items ?? []).some((order) => order.dispatchHold))
+  // Only ticks while a text that depends on the time is on screen.
+  const now = useNow(30_000, (ordersQuery.data?.items ?? []).some((order) => order.dispatchHold || order.driverCalledAt))
 
   // Exports every order matching the CURRENT filters, not just the 20-row page on screen — a shop
   // owner reconciling a day's/month's sales wants the whole filtered set in one file, not a manual
@@ -109,6 +112,7 @@ export function SalesOrdersPage() {
           </div>
         }
       />
+      <NoticeBanners />
       <WaitingReportsNotice />
       <OpenMoneyNotice />
       <FilterBar className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
@@ -157,14 +161,26 @@ export function SalesOrdersPage() {
                 </div>
               ),
             },
-            { key: 'customer', header: 'Customer', render: (order) => order.customer?.name ?? 'Walk-in' },
+            {
+              key: 'customer',
+              header: 'Customer',
+              render: (order) => {
+                const history = historyText(order.customerHistory)
+                return (
+                  <div>
+                    {order.customer?.name ?? 'Walk-in'}
+                    {history ? <p className={`text-xs ${history.tone === 'danger' ? 'font-semibold text-rose-700' : 'text-slate-500'}`}>{history.label}</p> : null}
+                  </div>
+                )
+              },
+            },
             { key: 'branch', header: 'Branch', render: (order) => order.branch.name },
             { key: 'source', header: 'Source', render: (order) => order.source },
             {
               key: 'status',
               header: 'Status',
               render: (order) => {
-                const hold = dispatchHoldText(order, now)
+                const hold = dispatchHoldText(order, now) ?? laterText(order, now)
                 const driver = driverStatusText(order)
                 return (
                   <div className="flex flex-col items-start gap-1">
