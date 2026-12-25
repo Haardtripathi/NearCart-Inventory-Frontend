@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, unwrapResponse } from '@/lib/axios'
 import { parseApiError } from '@/lib/utils'
 import { useAuthStore } from '@/store/auth.store'
+import { serverNow } from '@/lib/clock'
 
 /**
  * NearCart's daily "is this shop taking orders today" switch, proxied by this backend
@@ -71,7 +72,7 @@ export function clockMinutes(value?: string | null): number | null {
  * Where the clock in India is against the shop's hours. NearCart takes no orders outside them, even
  * from a shop that opened for the day (same rule as its isShopOpenNow).
  */
-export function hoursState(item: Pick<ShopStatusItem, 'openingTime' | 'closingTime'>, now = new Date()): 'WITHIN' | 'BEFORE_OPENING' | 'AFTER_CLOSING' {
+export function hoursState(item: Pick<ShopStatusItem, 'openingTime' | 'closingTime'>, now = new Date(serverNow())): 'WITHIN' | 'BEFORE_OPENING' | 'AFTER_CLOSING' {
   const opening = clockMinutes(item.openingTime)
   const closing = clockMinutes(item.closingTime)
   if (opening == null || closing == null || opening === closing) return 'WITHIN'

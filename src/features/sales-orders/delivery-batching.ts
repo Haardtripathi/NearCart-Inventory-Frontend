@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import type { SalesOrder } from '@/types/inventory'
+import { serverNow } from '@/lib/clock'
 
 /** Shown wherever own-driver / manual driver assignment would have been offered for a
  *  combinedDelivery order (the server refuses OWN_DRIVER dispatch for these). */
@@ -24,10 +25,10 @@ export function dispatchHoldText(order: Pick<SalesOrder, 'status' | 'assignedDri
 /** Re-renders every `intervalMs` so the "up to N min" countdown stays honest between polls
  *  (a poll that returns identical data doesn't re-render thanks to structural sharing). */
 export function useNow(intervalMs = 30_000, enabled = true) {
-  const [now, setNow] = useState(() => Date.now())
+  const [now, setNow] = useState(serverNow)
   useEffect(() => {
     if (!enabled) return
-    const tick = () => setNow(Date.now())
+    const tick = () => setNow(serverNow())
     // First tick right away (a hold can appear long after mount via polling), then every interval.
     const first = window.setTimeout(tick, 0)
     const timer = window.setInterval(tick, intervalMs)

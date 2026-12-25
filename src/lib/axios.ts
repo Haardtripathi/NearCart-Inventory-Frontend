@@ -5,6 +5,7 @@ import { useUiStore } from '@/store/ui.store'
 import { toBackendLanguage } from './locale'
 import type { ApiSuccessResponse } from '@/types/api'
 import { parseApiError } from './utils'
+import { learnServerTime } from '@/lib/clock'
 
 const fallbackApiBaseUrl =
   typeof window === 'undefined'
@@ -48,6 +49,7 @@ api.interceptors.request.use((config) => {
 
 api.interceptors.response.use(
   (response) => {
+    learnServerTime(response.headers.date)
     const renewed = response.headers['x-renewed-token']
     const used = String(response.config.headers.Authorization ?? '').replace('Bearer ', '')
     if (typeof renewed === 'string' && renewed && used) useAuthStore.getState().renewToken(used, renewed)

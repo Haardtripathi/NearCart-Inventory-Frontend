@@ -7,16 +7,17 @@ import { ConfirmDialog, DataTable, EmptyState, ErrorState, FilterBar, InlineNoti
 import { Badge, Button, OptionSelect } from '@/components/ui'
 import { usePermissions } from '@/hooks/usePermissions'
 import { AccessDeniedPage } from '@/pages/errors/AccessDeniedPage'
+import { serverNow } from '@/lib/clock'
 import { formatDateTime, parseApiError } from '@/lib/utils'
 import type { DriverShopCode, ShopDriver } from '@/types/common'
 
 /** Seconds left until `expiresAt`, ticking once a second while a code is on screen. */
 function useSecondsLeft(expiresAt: string | null) {
-  const [now, setNow] = useState(() => Date.now())
+  const [now, setNow] = useState(serverNow)
 
   useEffect(() => {
     if (!expiresAt) return
-    const timer = window.setInterval(() => setNow(Date.now()), 1000)
+    const timer = window.setInterval(() => setNow(serverNow()), 1000)
     return () => window.clearInterval(timer)
   }, [expiresAt])
 
