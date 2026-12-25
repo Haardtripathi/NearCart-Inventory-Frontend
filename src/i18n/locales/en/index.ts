@@ -423,6 +423,12 @@ export const en = {
     allowBackorderDescription: 'Permit selling when stock is currently unavailable.',
     allowNegativeStock: 'Allow negative stock',
     allowNegativeStockDescription: 'Useful only when overselling is intentionally supported.',
+    shopOnly: 'Only in my shop',
+    shopOnlyDescription: "Customers don't see it on NearCart. You still count its stock and sell it at the counter.",
+    notSoldOnline: {
+      TOBACCO: "Tobacco can't be sold on NearCart. It stays in your stock and counter sales.",
+      ALCOHOL: "Alcohol can't be sold on NearCart. It stays in your stock and counter sales.",
+    },
     tags: 'Tags',
     tagsPlaceholder: 'milk, dairy, chilled',
     sourceType: 'Source type',

@@ -43,10 +43,10 @@ function normalizeCategoryPayload(values: CategoryFormValues) {
   }
 
   return {
-    parentId: values.parentId?.trim() || undefined,
+    parentId: values.parentId?.trim() ?? '',
     name: values.name.trim(),
     slug: values.slug?.trim() || undefined,
-    description: values.description?.trim() || undefined,
+    description: values.description?.trim() ?? '',
     sortOrder: values.sortOrder,
     isActive: values.isActive,
     translations,

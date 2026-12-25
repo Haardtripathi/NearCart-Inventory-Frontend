@@ -161,7 +161,12 @@ export function ProductsPage() {
                 return prices.some((price) => price !== lowest) ? t('priceFrom', { price: formatCurrency(lowest) }) : formatCurrency(lowest)
               },
             },
-            { key: 'status', header: t('status', { ns: 'common' }), render: (product) => <StatusBadge value={t(`statusValues.${product.status}`, { defaultValue: product.status })} /> },
+            { key: 'status', header: t('status', { ns: 'common' }), render: (product) => (
+              <div className="flex flex-col items-start gap-1">
+                <StatusBadge value={t(`statusValues.${product.status}`, { defaultValue: product.status })} />
+                {product.shopOnly ? <span className="text-xs text-slate-500">{t('shopOnly')}</span> : null}
+              </div>
+            ) },
             { key: 'variants', header: t('variantsCount'), render: (product) => product.variants.length },
             {
               key: 'actions',

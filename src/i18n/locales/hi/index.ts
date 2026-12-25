@@ -423,6 +423,12 @@ export const hi = {
     allowBackorderDescription: 'जब स्टॉक उपलब्ध न हो तब भी बेचने की अनुमति दें।',
     allowNegativeStock: 'नेगेटिव स्टॉक की अनुमति दें',
     allowNegativeStockDescription: 'केवल तब उपयोगी जब जानबूझकर ओवरसेलिंग समर्थित हो।',
+    shopOnly: 'केवल मेरी दुकान में',
+    shopOnlyDescription: 'ग्राहकों को यह NearCart पर नहीं दिखेगा। आप इसका स्टॉक गिन सकते हैं और काउंटर पर बेच सकते हैं।',
+    notSoldOnline: {
+      TOBACCO: 'तंबाकू NearCart पर नहीं बेचा जा सकता। यह आपके स्टॉक और काउंटर बिक्री में रहेगा।',
+      ALCOHOL: 'शराब NearCart पर नहीं बेची जा सकती। यह आपके स्टॉक और काउंटर बिक्री में रहेगी।',
+    },
     tags: 'टैग्स',
     tagsPlaceholder: 'दूध, डेयरी, ठंडा',
     sourceType: 'स्रोत प्रकार',

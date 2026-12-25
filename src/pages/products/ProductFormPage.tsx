@@ -65,6 +65,7 @@ const productSchema = z.object({
   trackInventory: z.boolean().default(true),
   allowBackorder: z.boolean().default(false),
   allowNegativeStock: z.boolean().default(false),
+  shopOnly: z.boolean().default(false),
   trackMethod: z.enum(TRACK_METHODS).default('PIECE'),
   primaryUnitId: z.string().trim().optional(),
   imageUrl: z.string().trim().optional(),
@@ -359,7 +360,10 @@ function normalizeVariantApiPayload(
   variant: ProductFormValues['variants'][number],
   productName: string,
   index: number,
+  loadedTranslations: VariantTranslationInput[] = [],
 ): ProductVariantPayload {
+  // Emptied in the form (the number field then reads 0): cleared on a saved option, left out of a new one.
+  const cleared = variant.id ? null : undefined
   return {
     id: variant.id,
     sku: variant.sku?.trim() || generateVariantSku(productName, variant.name, index),
@@ -367,17 +371,20 @@ function normalizeVariantApiPayload(
     sellingPrice: Number(variant.sellingPrice ?? 0),
     reorderLevel: Number(variant.reorderLevel ?? 0),
     minStockLevel: Number(variant.minStockLevel ?? 0),
-    name: variant.name?.trim() || undefined,
-    barcode: variant.barcode?.trim() || undefined,
+    name: variant.name?.trim() || (variant.id ? '' : undefined),
+    barcode: variant.barcode?.trim() ?? '',
     attributes: Object.keys(variant.attributes ?? {}).length ? variant.attributes : undefined,
-    imageUrl: variant.imageUrl?.trim() || undefined,
-    unitId: variant.unitId?.trim() || undefined,
-    mrp: variant.mrp == null ? undefined : Number(variant.mrp),
-    maxStockLevel: variant.maxStockLevel == null ? undefined : Number(variant.maxStockLevel),
-    weight: variant.weight == null ? undefined : Number(variant.weight),
+    imageUrl: variant.imageUrl?.trim() ?? '',
+    unitId: variant.unitId?.trim() ?? '',
+    mrp: Number(variant.mrp) > 0 ? Number(variant.mrp) : cleared,
+    maxStockLevel: Number(variant.maxStockLevel) > 0 ? Number(variant.maxStockLevel) : cleared,
+    weight: Number(variant.weight) > 0 ? Number(variant.weight) : cleared,
     isDefault: variant.isDefault,
     isActive: variant.isActive,
-    translations: normalizeVariantTranslations(variant.translations),
+    // Only what was changed here: sending the loaded ones back would undo a rename.
+    translations: normalizeVariantTranslations(variant.translations).filter(
+      ({ language, name }) => !loadedTranslations.some((loaded) => loaded.language === language && loaded.name === name),
+    ),
   }
 }
 
@@ -393,6 +400,7 @@ export function ProductFormPage() {
   const [dismissedTranslationKeys, setDismissedTranslationKeys] = useState<Record<string, boolean>>({})
   const [searchParams] = useSearchParams()
   const productQuery = useProductQuery(id)
+  const notSoldOnline = productQuery.data?.notSoldOnline ?? null
   const categoryOptions = useCategoryOptions(t('uncategorized', { ns: 'common' }))
   const unitsQuery = useUnitsQuery()
   const taxRatesQuery = useTaxRatesQuery()
@@ -419,6 +427,7 @@ export function ProductFormPage() {
       trackInventory: true,
       allowBackorder: false,
       allowNegativeStock: false,
+      shopOnly: false,
       trackMethod: 'PIECE',
       primaryUnitId: '',
       imageUrl: '',
@@ -485,6 +494,7 @@ export function ProductFormPage() {
       trackInventory: productQuery.data.trackInventory,
       allowBackorder: productQuery.data.allowBackorder,
       allowNegativeStock: productQuery.data.allowNegativeStock,
+      shopOnly: productQuery.data.shopOnly ?? false,
       trackMethod: productQuery.data.trackMethod,
       primaryUnitId: productQuery.data.primaryUnitId ?? '',
       imageUrl: productQuery.data.imageUrl ?? '',
@@ -492,7 +502,8 @@ export function ProductFormPage() {
       translations: productQuery.data.translations ?? [],
       variants: productQuery.data.variants.map((variant) => ({
         id: variant.id,
-        name: variant.name ?? '',
+        // A size nobody typed is stored as the product's name.
+        name: variant.name === productQuery.data.name ? '' : variant.name ?? '',
         sku: variant.sku,
         barcode: variant.barcode ?? '',
         costPrice: Number(variant.costPrice),
@@ -562,24 +573,30 @@ export function ProductFormPage() {
   const onSubmit = form.handleSubmit(async (values) => {
     try {
       const selectedVariants = values.productType === 'VARIABLE' ? values.variants : [values.variants[0]]
-      const normalizedVariants = selectedVariants.map((variant, index) => normalizeVariantApiPayload(variant, values.name, index))
+      const normalizedVariants = selectedVariants.map((variant, index) => normalizeVariantApiPayload(
+        variant,
+        values.name,
+        index,
+        productQuery.data?.variants.find((loaded) => loaded.id === variant.id)?.translations,
+      ))
       const payload = {
-        categoryId: values.categoryId || undefined,
-        brandId: values.brandId || undefined,
-        taxRateId: values.taxRateId || undefined,
+        categoryId: values.categoryId ?? '',
+        brandId: values.brandId ?? '',
+        taxRateId: values.taxRateId ?? '',
         industryId: values.industryId || undefined,
         name: values.name,
         slug: values.slug || undefined,
-        description: values.description || undefined,
+        description: values.description ?? '',
         productType: values.productType,
         status: values.status,
         hasVariants: values.productType === 'VARIABLE',
         trackInventory: values.trackInventory,
         allowBackorder: values.allowBackorder,
         allowNegativeStock: values.allowNegativeStock,
+        shopOnly: values.shopOnly,
         trackMethod: values.trackMethod,
-        primaryUnitId: values.primaryUnitId || undefined,
-        imageUrl: values.imageUrl || undefined,
+        primaryUnitId: values.primaryUnitId ?? '',
+        imageUrl: values.imageUrl ?? '',
         tags: values.tags ? values.tags.split(',').map((tag: string) => tag.trim()).filter(Boolean) : undefined,
         translations: normalizeProductTranslations(values.translations),
       }
@@ -608,12 +625,12 @@ export function ProductFormPage() {
             return
           }
         }
-        toast.success(t('createdSuccess'))
+        toast.success(created.notSoldOnline ? t(`notSoldOnline.${created.notSoldOnline}`) : t('createdSuccess'))
         navigate(`/products/${created.id}`)
         return
       }
 
-      await updateProductMutation.mutateAsync({ id: id!, payload })
+      const saved = await updateProductMutation.mutateAsync({ id: id!, payload })
 
       for (const variantId of removedVariantIds) {
         await deleteVariantMutation.mutateAsync({ productId: id!, variantId })
@@ -636,7 +653,7 @@ export function ProductFormPage() {
         }
       }
 
-      toast.success(t('updatedSuccess'))
+      toast.success(saved.notSoldOnline ? t(`notSoldOnline.${saved.notSoldOnline}`) : t('updatedSuccess'))
       navigate(`/products/${id}`)
     } catch (error) {
       // Surface the backend's actual reason (e.g. "SKU X already exists", "Cannot edit variants
@@ -742,6 +759,21 @@ export function ProductFormPage() {
           <FormField className="mt-4" label={t('descriptionLabel', { ns: 'common' })}>
             <Textarea {...form.register('description')} />
           </FormField>
+          <div className="mt-4">
+            <Controller
+              control={form.control}
+              name="shopOnly"
+              render={({ field }) => (
+                <CheckboxField
+                  checked={Boolean(field.value) || Boolean(notSoldOnline)}
+                  disabled={Boolean(notSoldOnline)}
+                  label={t('shopOnly')}
+                  description={notSoldOnline ? t(`notSoldOnline.${notSoldOnline}`) : t('shopOnlyDescription')}
+                  onCheckedChange={field.onChange}
+                />
+              )}
+            />
+          </div>
           <DisclosurePanel
             className="mt-5"
             title={t('moreSettings')}

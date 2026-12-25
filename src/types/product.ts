@@ -53,6 +53,10 @@ export interface Product extends LocalizedRecord {
   trackInventory: boolean
   allowBackorder: boolean
   allowNegativeStock: boolean
+  /** Sold at the counter only: customers don't see it on NearCart. Absent on an older server. */
+  shopOnly?: boolean
+  /** Set when NearCart can never sell it, whatever the shop chooses. */
+  notSoldOnline?: 'TOBACCO' | 'ALCOHOL' | null
   trackMethod: TrackMethod
   primaryUnitId?: Nullable<string>
   primaryUnit?: Nullable<Unit>
@@ -122,6 +126,7 @@ export interface ProductPayload {
   trackInventory?: boolean
   allowBackorder?: boolean
   allowNegativeStock?: boolean
+  shopOnly?: boolean
   trackMethod?: TrackMethod
   primaryUnitId?: string | null
   imageUrl?: string | null
