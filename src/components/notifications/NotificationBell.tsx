@@ -25,6 +25,8 @@ const NOTIFICATION_ICON_BY_TYPE: Record<string, { icon: LucideIcon; className: s
   NEW_ORDER: { icon: ShoppingCart, className: 'bg-blue-50 text-blue-600' },
   LOW_STOCK: { icon: PackageSearch, className: 'bg-amber-50 text-amber-600' },
   ORDER_AUTOASSIGN_FAILED: { icon: TriangleAlert, className: 'bg-rose-50 text-rose-600' },
+  // Driver late, shop found closed, driver needs help, order open for too long. Opens the order.
+  DELIVERY_PROBLEM: { icon: TriangleAlert, className: 'bg-amber-50 text-amber-700' },
   ORDER_DRIVER_ARRIVED: { icon: Bike, className: 'bg-blue-50 text-blue-600' },
   ORDER_PARTIAL_RESPONSE: { icon: MessageSquareWarning, className: 'bg-amber-50 text-amber-600' },
   // The customer cancelled a pending app order — don't pack it. Opens the order like NEW_ORDER.

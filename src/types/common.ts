@@ -196,6 +196,8 @@ export interface Branch extends LocalizedRecord {
   shopPhotoVerificationReasons?: Nullable<string[]>
   /** Whether this branch's own drivers pay for the goods at pickup. Missing on an older backend. */
   ownDriverPaysAtPickup?: boolean
+  /** Where drivers send the money for the goods by UPI. Missing on an older backend. */
+  upiId?: Nullable<string>
 }
 
 export interface BranchSummary {

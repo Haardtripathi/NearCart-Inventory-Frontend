@@ -24,6 +24,7 @@ import { customerPaymentLabel, giveBackNote, moneyOfOrder, rupees } from '@/feat
 import { GoodsPaymentCard } from '@/features/goods-payments/GoodsPaymentCard'
 import { DeliveryChips } from '@/features/sales-orders/DeliveryChips'
 import { driverStatusText } from '@/features/sales-orders/driver-status'
+import { deliveredFacts, roadNote } from '@/features/sales-orders/order-road'
 import { CurrencyText, QuantityText } from '@/components/inventory/selectors'
 import { ConfirmDialog, DataTable, DetailGrid, DetailItem, EmptyState, ErrorState, InlineNotice, LoadingState, PageHeader, SectionCard, StatusBadge } from '@/components/common'
 import { Badge, Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input, OptionSelect } from '@/components/ui'
@@ -65,9 +66,11 @@ export function SalesOrderDetailPage() {
   // every order-detail view (DRAFT/CONFIRMED/DELIVERED orders never render the assign-driver UI).
   // Delivery batching: a combinedDelivery order can only go with NearCart's driver, and a held
   // order is waiting on purpose to share a trip — neither gets the manual assign-driver picker.
-  const holdNow = useNow(30_000, Boolean(orderQuery.data?.dispatchHold))
+  const holdNow = useNow(30_000, Boolean(orderQuery.data?.dispatchHold || orderQuery.data?.deliveryDelay))
   const holdText = orderQuery.data ? dispatchHoldText(orderQuery.data, holdNow) : null
   const driverStatus = orderQuery.data ? driverStatusText(orderQuery.data) : null
+  const road = orderQuery.data ? roadNote(orderQuery.data, holdNow) : null
+  const facts = orderQuery.data ? deliveredFacts(orderQuery.data) : { paid: null, far: null }
   const assignLocked = orderQuery.data?.combinedDelivery === true || Boolean(holdText)
   const dispatchMutation = useDispatchSalesOrderMutation()
   const replaceDriverMutation = useReplaceSalesOrderDriverMutation()
@@ -239,6 +242,14 @@ export function SalesOrderDetailPage() {
           title="Delivery"
           description="Driver assignment and fulfillment handoff for this order."
         >
+          {road ? (
+            <InlineNotice className={road.tone === 'danger' ? 'mb-4 border-rose-200 bg-rose-50 text-rose-800' : 'mb-4'} tone={road.tone === 'success' ? 'success' : 'warning'}>
+              <strong>{road.title}.</strong> {road.message}
+            </InlineNotice>
+          ) : null}
+          {facts.paid || facts.far ? (
+            <p className="mb-4 text-sm text-slate-600">{[facts.paid && `${facts.paid}.`, facts.far].filter(Boolean).join(' ')}</p>
+          ) : null}
           {order.assignedDriver ? (
             <DetailGrid>
               <DetailItem label="Driver" value={order.assignedDriver.fullName} />

@@ -180,6 +180,13 @@ export interface SalesOrder {
   driverReplacement?: { expectedDriverId: string; expectedAssignedAt: string; poolOnly?: boolean } | null
   /** When the assigned driver accepted the offer; null = no driver, or still waiting for a yes. */
   driverAcceptedAt?: Nullable<string>
+  /** Reported by the driver on the road; read them through roadNote()/deliveredFacts(). */
+  arrivedForDropAt?: Nullable<string>
+  deliveryDelay?: unknown
+  pickupProblem?: unknown
+  lateAlertLevel?: Nullable<number>
+  customerPaidBy?: Nullable<'CASH' | 'UPI'>
+  deliveredDistanceM?: Nullable<number>
   arrivedForPickupAt?: Nullable<string>
   /** Photos the driver took when collecting and delivering. Deleted (null) after 90 days. */
   pickupPhotoUrl?: Nullable<string>

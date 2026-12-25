@@ -19,6 +19,7 @@ import {
   Percent,
   Ruler,
   Scale,
+  Siren,
   Settings,
   ShieldCheck,
   ShoppingBag,
@@ -141,6 +142,7 @@ const navigationSections: NavigationSection[] = [
       { to: '/audit-logs', label: 'Audit Logs', translationKey: 'auditLogs', icon: ShieldCheck, requiresRole: 'SUPER_ADMIN', visibilityKey: 'auditLogs' },
       { to: '/users', label: 'Users', icon: Users, requiresAnyRole: ['SUPER_ADMIN', 'ORG_ADMIN'], visibilityKey: 'users' },
       { to: '/platform/organizations', label: 'Platform Organizations', translationKey: 'platformOrganizations', icon: Globe, requiresRole: 'SUPER_ADMIN' },
+      { to: '/platform/sos', label: 'Driver SOS', icon: Siren, requiresRole: 'SUPER_ADMIN' },
       { to: '/platform/order-cases', label: 'Reports for NearCart', icon: MessageSquareWarning, requiresRole: 'SUPER_ADMIN' },
       { to: '/platform/chat-reports', label: 'Chat Reports', icon: MessageSquareWarning, requiresRole: 'SUPER_ADMIN' },
       { to: '/platform/driver-disputes', label: 'Disputes', translationKey: 'driverDisputes', icon: Scale, requiresRole: 'SUPER_ADMIN', onlyWith: 'driverCash' },
@@ -384,6 +386,11 @@ const routeMeta: RouteMeta[] = [
     match: /^\/order-cases/,
     titleDefault: 'Customer Reports',
     descriptionDefault: 'Problems customers reported about their orders.',
+  },
+  {
+    match: /^\/platform\/sos/,
+    titleDefault: 'Driver SOS',
+    descriptionDefault: 'Drivers who asked for help on the road.',
   },
   {
     match: /^\/platform\/organizations/,

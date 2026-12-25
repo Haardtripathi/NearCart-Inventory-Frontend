@@ -49,6 +49,7 @@ const branchSchema = z.object({
   longitude: optionalCoordinate(-180, 180),
   isActive: z.boolean().default(true),
   ownDriverPaysAtPickup: z.boolean().optional(),
+  upiId: z.string().trim().regex(/^$|^[a-zA-Z0-9._-]{2,100}@[a-zA-Z][a-zA-Z0-9.-]{1,60}$/, 'Looks like shopname@bank').optional(),
 })
 
 // Explicit input/output split needed because `optionalCoordinate` is a `z.preprocess` schema:
@@ -119,6 +120,7 @@ export function BranchesPage() {
       postalCode: '',
       isActive: true,
       ownDriverPaysAtPickup: undefined,
+      upiId: '',
     })
     setIsDialogOpen(true)
   }
@@ -141,11 +143,13 @@ export function BranchesPage() {
       longitude: branch.longitude ?? '',
       isActive: branch.isActive,
       ownDriverPaysAtPickup: branch.ownDriverPaysAtPickup,
+      upiId: branch.upiId ?? '',
     })
     setIsDialogOpen(true)
   }
 
-  const onSubmit = form.handleSubmit(async (values) => {
+  const onSubmit = form.handleSubmit(async ({ upiId, ...rest }) => {
+    const values = { ...rest, ...(upiId || editingBranch?.upiId ? { upiId: upiId || null } : {}) }
     try {
       if (editingBranch) {
         await updateBranchMutation.mutateAsync({ id: editingBranch.id, payload: values })
@@ -312,6 +316,9 @@ export function BranchesPage() {
                   </FormField>
                   <FormField label={t('common:postalCode')}>
                     <Input placeholder={t('common:postalCodePlaceholder')} {...form.register('postalCode')} />
+                  </FormField>
+                  <FormField label="Shop UPI ID" description="Drivers who pay for the goods by UPI send the money here." error={form.formState.errors.upiId?.message}>
+                    <Input placeholder="shopname@bank" autoCapitalize="none" {...form.register('upiId')} />
                   </FormField>
                 </div>
               </DisclosurePanel>

@@ -236,6 +236,12 @@ export const router = createBrowserRouter([
             }),
           },
           {
+            path: 'platform/sos',
+            lazy: async () => ({
+              Component: (await import('@/pages/platform/SosAlertsPage')).SosAlertsPage,
+            }),
+          },
+          {
             path: 'platform/chat-reports',
             lazy: async () => ({
               Component: (await import('@/pages/order-cases/ChatReportsPage')).ChatReportsPage,
