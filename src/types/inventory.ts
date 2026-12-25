@@ -228,6 +228,12 @@ export interface SalesOrder {
    * refuses Confirm; CUSTOMER_ACCEPTED means Confirm applies the reduced order.
    */
   partialFulfilment?: Nullable<PartialFulfilment>
+  /** Found missing after accepting: the order is already smaller. Undefined on an older server, which can't do it. */
+  takenOff?: Nullable<{
+    items: Array<{ itemId: string; name: string; fromQuantity: number; toQuantity: number }>
+    amountPayable: number | null
+    customerMayCancel: boolean
+  }>
   /** What the current driver pays the shop for the goods. Null or missing: nothing to do with it. */
   goodsPayment?: Nullable<GoodsPayment>
   createdAt: string

@@ -130,12 +130,16 @@ const maxOffer = ({ stockLeft }: ReplacementChoice) => Math.min(99, stockLeft ??
  * left (a shop that can supply nothing rejects instead). Every line is sent, so the revised order
  * is unambiguous. Render it only while open (the caller mounts it on demand) so each opening
  * starts from what the shop has in stock.
+ *
+ * On an accepted order the same list says what is missing after all. That is not a question any
+ * more: the order gets smaller at once and the customer is told (`onTakeOff`).
  */
 export function PartialFulfilmentDialog({
   order,
   open,
   onOpenChange,
   onSubmit,
+  onTakeOff,
   onRejectInstead,
   loading,
 }: {
@@ -144,9 +148,13 @@ export function PartialFulfilmentDialog({
   onOpenChange: (open: boolean) => void
   /** `agreedAlready`: they chose "send the rest" at checkout, so there is nothing to wait for. */
   onSubmit: (payload: Omit<ProposePartialPayload, 'id'>, agreedAlready: boolean) => void
+  onTakeOff: (items: Array<{ salesOrderItemId: string; availableQuantity: number }>, soldOut: boolean) => void
+  /** Not on an accepted order: that one can only be cancelled. */
   onRejectInstead: () => void
   loading: boolean
 }) {
+  const accepted = order.status === 'CONFIRMED' || order.status === 'READY'
+  const [soldOut, setSoldOut] = useState(true)
   const [available, setAvailable] = useState<Record<string, string>>({})
   const [offers, setOffers] = useState<Record<string, Offer>>({})
   const [picking, setPicking] = useState<string | null>(null)
@@ -193,6 +201,9 @@ export function PartialFulfilmentDialog({
   // They agreed to get less, not to get something else.
   const agreedAlready = wantsRest && enoughLeft && offered.length === 0
 
+  /** Stock that isn't counted can't be set to zero. */
+  const countsStock = lines.some((line, index) => !line.invalid && line.value < line.ordered && order.items[index]?.product?.trackInventory !== false)
+
   const pickingLine = lines.find((line) => line.key === picking)
   const setOffer = (key: string, quantity: number) =>
     setOffers((current) => (current[key] ? { ...current, [key]: { ...current[key], quantity: Math.min(maxOffer(current[key].choice), Math.max(1, Math.round(quantity) || 1)) } } : current))
@@ -229,14 +240,14 @@ export function PartialFulfilmentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl">
         <DialogHeader>
-          <DialogTitle>Some items unavailable</DialogTitle>
+          <DialogTitle>{accepted ? 'Something is missing' : 'Some items unavailable'}</DialogTitle>
           <DialogDescription>
-            Enter how much of each item you can supply.
-            {wantsRest ? '' : ' The customer is asked to approve the revised order; nothing is confirmed and no stock moves until they do.'}
+            {accepted ? 'Enter what you really have.' : 'Enter how much of each item you can supply.'}
+            {accepted ? ` The order and the bill change at once${order.source === 'APP' ? ' and we tell the customer. They can still cancel until the driver has the order, unless they said to send the rest' : ''}.` : wantsRest ? '' : ' The customer is asked to approve the revised order; nothing is confirmed and no stock moves until they do.'}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          {wantsRest ? (
+          {wantsRest && !accepted ? (
             <InlineNotice tone={agreedAlready ? 'success' : 'warning'}>
               {agreedAlready ? (
                 <>
@@ -312,7 +323,7 @@ export function PartialFulfilmentDialog({
                       Remove
                     </Button>
                   </div>
-                ) : !line.invalid && line.value < line.ordered && line.id ? (
+                ) : !line.invalid && line.value < line.ordered && line.id && !accepted ? (
                   <Button size="sm" variant="outline" className="mt-2" onClick={() => setPicking(line.key)}>
                     Offer something else
                   </Button>
@@ -324,14 +335,25 @@ export function PartialFulfilmentDialog({
           {everythingDropped ? (
             <InlineNotice tone="warning">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <span>You can't supply anything. Offer something else, or reject the order.</span>
-                <Button size="sm" variant="destructive" onClick={onRejectInstead}>
-                  Reject
-                </Button>
+                <span>{accepted ? 'Nothing is left of this order. Cancel it instead.' : "You can't supply anything. Offer something else, or reject the order."}</span>
+                {accepted ? null : (
+                  <Button size="sm" variant="destructive" onClick={onRejectInstead}>
+                    Reject
+                  </Button>
+                )}
               </div>
             </InlineNotice>
           ) : null}
-          <div className="space-y-1.5">
+          {accepted && changed > 0 && countsStock ? (
+            <label className="flex cursor-pointer items-start gap-3 text-sm">
+              <input type="checkbox" className="mt-0.5 h-4 w-4" checked={soldOut} onChange={(event) => setSoldOut(event.target.checked)} />
+              <span>
+                <span className="block font-medium text-slate-900">Nothing left on the shelf</span>
+                <span className="text-slate-500">Sets the stock to 0, so nobody else orders it. Untick if you have more and only this one is broken.</span>
+              </span>
+            </label>
+          ) : null}
+          {accepted ? null : <div className="space-y-1.5">
             <Label htmlFor="partial-note">Note for the customer (optional)</Label>
             <Input
               id="partial-note"
@@ -340,7 +362,7 @@ export function PartialFulfilmentDialog({
               placeholder="e.g. Fresh stock arrives tomorrow"
               onChange={(event) => setNote(event.target.value)}
             />
-          </div>
+          </div>}
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
@@ -350,7 +372,10 @@ export function PartialFulfilmentDialog({
               loading={loading}
               loadingText="Sending..."
               onClick={() =>
-                onSubmit(
+                accepted ? onTakeOff(
+                  lines.filter((line) => line.value < line.ordered).map((line) => ({ salesOrderItemId: line.id as string, availableQuantity: line.value })),
+                  soldOut && countsStock,
+                ) : onSubmit(
                   {
                     items: lines.map((line) => ({
                       salesOrderItemId: line.id as string,
@@ -363,7 +388,7 @@ export function PartialFulfilmentDialog({
                 )
               }
             >
-              {agreedAlready && changed > 0 ? 'Send the rest' : 'Ask the customer'}
+              {accepted ? 'Take it out' : agreedAlready && changed > 0 ? 'Send the rest' : 'Ask the customer'}
             </Button>
           </div>
         </div>

@@ -295,6 +295,21 @@ export function useReplacementsQuery(orderId: string, itemId: string, search: st
   })
 }
 
+/** "Something is missing" after accepting: the order gets smaller at once and the customer is told. */
+export function useTakeOffItemsMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async ({ id, ...body }: { id: string; items: Array<{ salesOrderItemId: string; availableQuantity: number }>; soldOut: boolean }) =>
+      unwrapResponse<SalesOrder>(api.post(`/sales-orders/${id}/take-off`, body)),
+    onSettled: async (_data, _error, { id }) => {
+      await Promise.all(
+        [['sales-orders'], salesOrdersKeys.detail(id), ['inventory']].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+      )
+    },
+  })
+}
+
 export function useProposePartialSalesOrderMutation() {
   const queryClient = useQueryClient()
 

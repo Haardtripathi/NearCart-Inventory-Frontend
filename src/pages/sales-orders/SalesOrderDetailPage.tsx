@@ -15,6 +15,7 @@ import {
   useProposePartialSalesOrderMutation,
   useRejectSalesOrderMutation,
   useSalesOrderQuery,
+  useTakeOffItemsMutation,
 } from '@/features/sales-orders/sales-orders.api'
 import { useOwnDriverPickerQuery, useVerifiedDriversQuery } from '@/features/drivers/drivers.api'
 import { PhotoItemsPanel } from '@/features/sales-orders/PhotoItems'
@@ -63,6 +64,7 @@ export function SalesOrderDetailPage() {
   const unblockMutation = useUnblockCustomerMutation()
   const queryClient = useQueryClient()
   const proposeMutation = useProposePartialSalesOrderMutation()
+  const takeOffMutation = useTakeOffItemsMutation()
   const orderQuery = useSalesOrderQuery(id)
   const confirmMutation = useConfirmSalesOrderMutation()
   const rejectMutation = useRejectSalesOrderMutation()
@@ -173,6 +175,12 @@ export function SalesOrderDetailPage() {
             {permissions.canManageSalesOrderLifecycle && order.source === 'APP' && order.status === 'PENDING' && !partialState && !photoItemsOpen && !addingItems && order.items.length > 0 ? (
               <Button variant="outline" onClick={() => setPartialOpen(true)}>
                 Some items unavailable
+              </Button>
+            ) : null}
+            {/* After accepting, up to pickup, until the driver has paid for it. Whoever packs may do it. */}
+            {order.takenOff !== undefined && (order.status === 'CONFIRMED' || order.status === 'READY') && !['PAID', 'RECEIVED'].includes(order.goodsPayment?.status ?? '') && order.items.length > 0 ? (
+              <Button variant="outline" onClick={() => setPartialOpen(true)}>
+                Something is missing
               </Button>
             ) : null}
             {permissions.canManageSalesOrderLifecycle && order.status === 'CONFIRMED' ? (
@@ -297,6 +305,14 @@ export function SalesOrderDetailPage() {
           </InlineNotice>
         ) : null}
         {order.partialFulfilment ? <PartialFulfilmentSummary proposal={order.partialFulfilment} className="mt-4" /> : null}
+        {order.takenOff ? (
+          <InlineNotice className="mt-4" tone="warning">
+            <strong>Taken out while packing:</strong>{' '}
+            {order.takenOff.items.map((item) => `${item.name} (${item.fromQuantity} → ${item.toQuantity})`).join(', ')}.
+            {order.takenOff.amountPayable !== null ? ` The customer pays ${rupees(order.takenOff.amountPayable)} now and was told.` : ''}
+            {order.takenOff.customerMayCancel ? ' They can still cancel until the driver has the order.' : ''}
+          </InlineNotice>
+        ) : null}
       </SectionCard>
       {(['READY', 'OUT_FOR_DELIVERY', 'DELIVERED', 'RETURNED'] as string[]).includes(order.status) ? (
         <SectionCard
@@ -529,7 +545,16 @@ export function SalesOrderDetailPage() {
         order={order}
         open={partialOpen}
         onOpenChange={setPartialOpen}
-        loading={proposeMutation.isPending}
+        loading={proposeMutation.isPending || takeOffMutation.isPending}
+        onTakeOff={async (items, soldOut) => {
+          try {
+            await takeOffMutation.mutateAsync({ id: order.id, items, soldOut })
+            toast.success(order.source === 'APP' ? 'Taken out. We told the customer' : 'Taken out of the order')
+            setPartialOpen(false)
+          } catch (error) {
+            toast.error(parseApiError(error).message || 'Could not change this order')
+          }
+        }}
         onRejectInstead={() => {
           setPartialOpen(false)
           setRejectOpen(true)
