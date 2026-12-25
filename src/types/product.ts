@@ -56,7 +56,7 @@ export interface Product extends LocalizedRecord {
   /** Sold at the counter only: customers don't see it on NearCart. Absent on an older server. */
   shopOnly?: boolean
   /** Set when NearCart can never sell it, whatever the shop chooses. */
-  notSoldOnline?: 'TOBACCO' | 'ALCOHOL' | null
+  notSoldOnline?: 'TOBACCO' | 'ALCOHOL' | 'MEDICINE' | null
   trackMethod: TrackMethod
   primaryUnitId?: Nullable<string>
   primaryUnit?: Nullable<Unit>

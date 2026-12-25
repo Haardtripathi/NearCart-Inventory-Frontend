@@ -428,6 +428,7 @@ export const en = {
     notSoldOnline: {
       TOBACCO: "Tobacco can't be sold on NearCart. It stays in your stock and counter sales.",
       ALCOHOL: "Alcohol can't be sold on NearCart. It stays in your stock and counter sales.",
+      MEDICINE: "Medicine that needs a prescription can't be sold on NearCart. It stays in your stock and counter sales.",
     },
     tags: 'Tags',
     tagsPlaceholder: 'milk, dairy, chilled',
