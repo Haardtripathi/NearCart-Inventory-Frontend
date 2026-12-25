@@ -84,6 +84,12 @@ export const router = createBrowserRouter([
             }),
           },
           {
+            path: 'products/prices',
+            lazy: async () => ({
+              Component: (await import('@/pages/products/PricesPage')).PricesPage,
+            }),
+          },
+          {
             path: 'products/new',
             lazy: async () => ({
               Component: (await import('@/pages/products/ProductFormPage')).ProductFormPage,
@@ -147,6 +153,18 @@ export const router = createBrowserRouter([
             path: 'inventory/balances',
             lazy: async () => ({
               Component: (await import('@/pages/inventory/InventoryBalancesPage')).InventoryBalancesPage,
+            }),
+          },
+          {
+            path: 'inventory/buy-soon',
+            lazy: async () => ({
+              Component: (await import('@/pages/inventory/BuySoonPage')).BuySoonPage,
+            }),
+          },
+          {
+            path: 'inventory/expiring',
+            lazy: async () => ({
+              Component: (await import('@/pages/inventory/ExpiringPage')).ExpiringPage,
             }),
           },
           {
@@ -245,6 +263,12 @@ export const router = createBrowserRouter([
             path: 'platform/notices',
             lazy: async () => ({
               Component: (await import('@/pages/platform/NoticesPage')).NoticesPage,
+            }),
+          },
+          {
+            path: 'platform/reviews',
+            lazy: async () => ({
+              Component: (await import('@/pages/platform/ReportedReviewsPage')).ReportedReviewsPage,
             }),
           },
           {

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { toast } from 'react-hot-toast'
 
-import { useAnswerReviewMutation, useReviewsQuery, type ShopReview } from '@/features/reviews/reviews.api'
+import { useAnswerReviewMutation, useReportReviewMutation, useReviewsQuery, type ReviewReportReason, type ShopReview } from '@/features/reviews/reviews.api'
 import { usePermissions } from '@/hooks/usePermissions'
 import { EmptyState, ErrorState, LoadingState, PageHeader, PaginationControls } from '@/components/common'
 import { Stars } from '@/components/common/Stars'
@@ -16,6 +16,7 @@ export function ReviewsPage() {
   const [toAnswer, setToAnswer] = useState(false)
   const [page, setPage] = useState(1)
   const [answering, setAnswering] = useState<ShopReview | null>(null)
+  const [reporting, setReporting] = useState<ShopReview | null>(null)
   const query = useReviewsQuery({ branchId: branchId || undefined, page, toAnswer })
   const meta = query.data?.meta
   const reviews = query.data?.items ?? []
@@ -84,9 +85,16 @@ export function ReviewsPage() {
                   </div>
                 ) : null}
                 {canAnswer ? (
-                  <Button size="sm" variant="outline" className="mt-3" onClick={() => setAnswering(review)}>
-                    {review.reply ? 'Change answer' : 'Answer'}
-                  </Button>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button size="sm" variant="outline" onClick={() => setAnswering(review)}>
+                      {review.reply ? 'Change answer' : 'Answer'}
+                    </Button>
+                    {review.comment ? (
+                      <Button size="sm" variant="ghost" onClick={() => setReporting(review)}>
+                        Report
+                      </Button>
+                    ) : null}
+                  </div>
                 ) : null}
               </Card>
             </li>
@@ -105,7 +113,57 @@ export function ReviewsPage() {
         />
       ) : null}
       {answering ? <AnswerDialog key={answering.id} review={answering} onClose={() => setAnswering(null)} /> : null}
+      {reporting ? <ReportDialog key={reporting.id} review={reporting} onClose={() => setReporting(null)} /> : null}
     </div>
+  )
+}
+
+const REASONS: Array<{ value: ReviewReportReason; label: string }> = [
+  { value: 'RUDE', label: "It's rude or hateful" },
+  { value: 'PRIVATE', label: "It shows someone's private details" },
+  { value: 'NOT_TRUE', label: "It's not true" },
+  { value: 'OTHER', label: 'Something else' },
+]
+
+function ReportDialog({ review, onClose }: { review: ShopReview; onClose: () => void }) {
+  const report = useReportReviewMutation()
+  return (
+    <Dialog open onOpenChange={(open) => (open || report.isPending ? undefined : onClose())}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>What's wrong with this review?</DialogTitle>
+          <DialogDescription>NearCart looks at it and can take the words away. The stars stay. A bad but honest review is not removed: answer it instead.</DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-2">
+          {REASONS.map((reason) => (
+            <Button
+              key={reason.value}
+              variant="outline"
+              className="justify-start"
+              disabled={report.isPending}
+              onClick={() =>
+                report.mutate(
+                  { id: review.id, reason: reason.value },
+                  {
+                    onSuccess: () => {
+                      toast.success('Reported. NearCart will look at it.')
+                      onClose()
+                    },
+                  },
+                )
+              }
+            >
+              {reason.label}
+            </Button>
+          ))}
+          {report.isError ? (
+            <p role="alert" className="text-sm text-rose-700">
+              {parseApiError(report.error).message}
+            </p>
+          ) : null}
+        </div>
+      </DialogContent>
+    </Dialog>
   )
 }
 

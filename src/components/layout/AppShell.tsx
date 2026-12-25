@@ -7,6 +7,7 @@ import {
   Boxes,
   Building2,
   CalendarCheck,
+  CalendarClock,
   ChartColumn,
   ChevronDown,
   ChevronRight,
@@ -28,6 +29,7 @@ import {
   ShoppingCart,
   Store,
   Tags,
+  TrendingDown,
   Truck,
   Users,
   Warehouse,
@@ -125,6 +127,8 @@ const navigationSections: NavigationSection[] = [
     translationKey: 'operationsSection',
     items: [
       { to: '/inventory/balances', label: 'Inventory Balances', translationKey: 'inventoryBalances', icon: Warehouse, visibilityKey: 'inventory' },
+      { to: '/inventory/buy-soon', label: 'Buy soon', icon: TrendingDown, visibilityKey: 'inventory' },
+      { to: '/inventory/expiring', label: 'Expires soon', icon: CalendarClock, visibilityKey: 'inventory' },
       { to: '/inventory/ledger', label: 'Inventory Ledger', translationKey: 'inventoryLedger', icon: FileText, visibilityKey: 'inventory' },
       { to: '/purchases', label: 'Purchases', translationKey: 'purchases', icon: ShoppingBag, visibilityKey: 'purchases' },
       { to: '/sales-orders', label: 'Sales Orders', translationKey: 'salesOrders', icon: ShoppingCart, visibilityKey: 'salesOrders' },
@@ -146,6 +150,7 @@ const navigationSections: NavigationSection[] = [
       { to: '/users', label: 'Users', icon: Users, requiresAnyRole: ['SUPER_ADMIN', 'ORG_ADMIN'], visibilityKey: 'users' },
       { to: '/platform/organizations', label: 'Platform Organizations', translationKey: 'platformOrganizations', icon: Globe, requiresRole: 'SUPER_ADMIN' },
       { to: '/platform/sos', label: 'Driver SOS', icon: Siren, requiresRole: 'SUPER_ADMIN' },
+      { to: '/platform/reviews', label: 'Reported reviews', icon: Star, requiresRole: 'SUPER_ADMIN' },
       { to: '/platform/notices', label: 'Notices', icon: Megaphone, requiresRole: 'SUPER_ADMIN' },
       { to: '/platform/order-cases', label: 'Reports for NearCart', icon: MessageSquareWarning, requiresRole: 'SUPER_ADMIN' },
       { to: '/platform/chat-reports', label: 'Chat Reports', icon: MessageSquareWarning, requiresRole: 'SUPER_ADMIN' },
@@ -203,6 +208,11 @@ const routeMeta: RouteMeta[] = [
     match: /^\/products\/[^/]+\/variants\/[^/]+\/edit/,
     titleDefault: 'Edit Product Variant',
     descriptionDefault: 'Update variant-level pricing, inventory settings, and language overrides.',
+  },
+  {
+    match: /^\/products\/prices/,
+    titleDefault: 'Change prices',
+    descriptionDefault: 'Type the new prices, then save them together.',
   },
   {
     match: /^\/products\/new/,
@@ -265,6 +275,16 @@ const routeMeta: RouteMeta[] = [
     match: /^\/inventory\/balances/,
     titleDefault: 'Inventory Balances',
     descriptionDefault: 'Review stock availability, low stock risk, and branch-level balances.',
+  },
+  {
+    match: /^\/inventory\/buy-soon/,
+    titleDefault: 'Buy soon',
+    descriptionDefault: 'What runs out soon, ready to send to your wholesaler.',
+  },
+  {
+    match: /^\/inventory\/expiring/,
+    titleDefault: 'Expires soon',
+    descriptionDefault: 'What to sell first, send back or throw away.',
   },
   {
     match: /^\/inventory\/ledger/,
@@ -400,6 +420,11 @@ const routeMeta: RouteMeta[] = [
     match: /^\/platform\/notices/,
     titleDefault: 'Notices',
     descriptionDefault: 'Tell everyone in an area something, or pause new orders there.',
+  },
+  {
+    match: /^\/platform\/reviews/,
+    titleDefault: 'Reported reviews',
+    descriptionDefault: 'Reviews that customers or shops reported.',
   },
   {
     match: /^\/platform\/sos/,
@@ -915,7 +940,7 @@ export function AppShell() {
             </header>
           </Sheet>
 
-          <main className="overflow-x-hidden px-4 py-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-5 lg:px-6 lg:pb-6">
+          <main className="overflow-x-clip px-4 py-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-5 lg:px-6 lg:pb-6">
             <div className="space-y-4">
               <BreadcrumbTrail className="hidden sm:block" items={breadcrumbs} />
 

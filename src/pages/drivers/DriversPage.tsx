@@ -2,20 +2,21 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'react-hot-toast'
 
-import { formatDriverRating, usePlatformDriversQuery, useSuspendDriverMutation, useVerifyDriverMutation } from '@/features/drivers/drivers.api'
+import { formatDriverRating, usePlatformDriversQuery, useSetDriverLicenceMutation, useSuspendDriverMutation, useVerifyDriverMutation, type PlatformDriverFilter } from '@/features/drivers/drivers.api'
 import { usePermissions } from '@/hooks/usePermissions'
 import { AccessDeniedPage } from '@/pages/errors/AccessDeniedPage'
 import { ConfirmDialog, DataTable, EmptyState, ErrorState, FilterBar, LoadingState, PageHeader, PaginationControls, StatusBadge } from '@/components/common'
-import { Button, OptionSelect } from '@/components/ui'
-import { DRIVER_STATUSES, type Driver, type DriverStatus } from '@/types/common'
+import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input, Label, OptionSelect } from '@/components/ui'
+import { DRIVER_STATUSES, type Driver } from '@/types/common'
 import { getDriverStatusLabel } from '@/lib/labels'
-import { parseApiError } from '@/lib/utils'
+import { cn, formatDate, parseApiError } from '@/lib/utils'
 
 export function DriversPage() {
   const { t } = useTranslation('common')
   const permissions = usePermissions()
-  const [status, setStatus] = useState<DriverStatus | ''>('')
+  const [status, setStatus] = useState<PlatformDriverFilter | ''>('')
   const [page, setPage] = useState(1)
+  const [licenceDriver, setLicenceDriver] = useState<Driver | null>(null)
   const [suspendingDriver, setSuspendingDriver] = useState<Driver | null>(null)
   // verifyMutation is a single shared mutation instance, so its `isPending` flag is global across
   // every row in the table — track which specific driver is being verified so only that row's
@@ -58,10 +59,10 @@ export function DriversPage() {
           value={status}
           onValueChange={(value) => {
             setPage(1)
-            setStatus(value as DriverStatus | '')
+            setStatus(value as PlatformDriverFilter | '')
           }}
           emptyLabel={t('allStatuses')}
-          options={DRIVER_STATUSES.map((item) => ({ value: item, label: getDriverStatusLabel(t, item) }))}
+          options={[...DRIVER_STATUSES.map((item) => ({ value: item as string, label: getDriverStatusLabel(t, item) })), { value: 'LICENCE_ENDED', label: 'Licence ended' }]}
         />
       </FilterBar>
 
@@ -89,6 +90,18 @@ export function DriversPage() {
                 <div>
                   <p className="text-slate-700">{driver.vehicleType}</p>
                   <p className="text-xs text-slate-500">{driver.vehicleNumber}</p>
+                </div>
+              ),
+            },
+            {
+              key: 'licence',
+              header: 'Licence',
+              render: (driver) => (
+                <div>
+                  <p className={cn('text-slate-700', driver.licence?.ended && 'font-medium text-rose-700')}>{licenceText(driver)}</p>
+                  <button type="button" className="text-xs font-medium text-primary underline" onClick={() => setLicenceDriver(driver)}>
+                    Change the day
+                  </button>
                 </div>
               ),
             },
@@ -137,6 +150,8 @@ export function DriversPage() {
 
       <PaginationControls pagination={driversQuery.data?.pagination} onPageChange={setPage} />
 
+      {licenceDriver ? <LicenceDialog key={licenceDriver.id} driver={licenceDriver} onClose={() => setLicenceDriver(null)} /> : null}
+
       <ConfirmDialog
         open={Boolean(suspendingDriver)}
         onOpenChange={(open) => {
@@ -163,5 +178,56 @@ export function DriversPage() {
         }}
       />
     </div>
+  )
+}
+
+function licenceText(driver: Driver) {
+  if (driver.licence) return `${driver.licence.ended ? 'Ended on' : 'Until'} ${formatDate(driver.licence.endsOn)}`
+  return driver.licenseExpiry ? `Until "${driver.licenseExpiry}"` : 'No end date'
+}
+
+/** The photo reader got the day wrong, or the driver showed the new licence another way. */
+function LicenceDialog({ driver, onClose }: { driver: Driver; onClose: () => void }) {
+  const [day, setDay] = useState(driver.licence?.endsOn ?? '')
+  const save = useSetDriverLicenceMutation()
+  return (
+    <Dialog open onOpenChange={(open) => (open || save.isPending ? undefined : onClose())}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Until when is the licence valid?</DialogTitle>
+          <DialogDescription>{driver.fullName}. Look at the photo first: a driver without a valid licence can't go online.</DialogDescription>
+        </DialogHeader>
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault()
+            save.mutate(
+              { driverId: driver.id, validUntil: day },
+              {
+                onSuccess: () => {
+                  toast.success('Saved')
+                  onClose()
+                },
+              },
+            )
+          }}
+        >
+          <div className="space-y-1.5">
+            <Label htmlFor="licence-day">Last valid day</Label>
+            <Input id="licence-day" type="date" className="max-w-48" value={day} onChange={(event) => setDay(event.target.value)} />
+            {save.isError ? (
+              <p role="alert" className="text-sm text-rose-700">
+                {parseApiError(save.error).message}
+              </p>
+            ) : null}
+          </div>
+          <div className="flex justify-end">
+            <Button type="submit" loading={save.isPending} disabled={!day}>
+              Save
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }

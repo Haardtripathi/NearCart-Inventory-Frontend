@@ -24,6 +24,23 @@ export function useProductsQuery(filters: ProductQuery) {
   })
 }
 
+/** PATCH /api/products/prices, 200 at a time. Prices that can't be used come back in `refused`. */
+export function useChangePricesMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (prices: Array<{ variantId: string; sellingPrice: string }>) => {
+      const result = { saved: [] as string[], refused: [] as Array<{ variantId: string; message: string }> }
+      for (let from = 0; from < prices.length; from += 200) {
+        const part = await unwrapResponse<typeof result>(api.patch('/products/prices', { prices: prices.slice(from, from + 200) }))
+        result.saved.push(...part.saved)
+        result.refused.push(...part.refused)
+      }
+      return result
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['products'] }),
+  })
+}
+
 export function useProductQuery(id?: string) {
   const language = useUiStore((state) => state.language)
 

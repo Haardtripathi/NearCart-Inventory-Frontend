@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { ImageOff, Plus, Upload } from 'lucide-react'
+import { ImageOff, IndianRupee, Plus, Upload } from 'lucide-react'
 import { toast } from 'react-hot-toast'
 
 import { useDeleteProductMutation, useProductsQuery } from '@/features/products/products.api'
@@ -60,6 +60,14 @@ export function ProductsPage() {
                 <Link to="/master-catalog">
                   <Upload className="h-4 w-4" />
                   {t('importFromMaster')}
+                </Link>
+              </Button>
+            ) : null}
+            {permissions.canManageProducts ? (
+              <Button asChild variant="outline">
+                <Link to="/products/prices">
+                  <IndianRupee className="h-4 w-4" />
+                  Change prices
                 </Link>
               </Button>
             ) : null}

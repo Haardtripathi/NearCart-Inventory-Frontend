@@ -146,6 +146,20 @@ export function useChangePasswordMutation() {
   })
 }
 
+/** `closes`: the shops that close with this account (nobody else owns them). */
+export function useAccountDeletionPreview() {
+  return useQuery({
+    queryKey: ['auth', 'delete-account'],
+    queryFn: () => unwrapResponse<{ closes: string[] }>(api.get('/auth/delete-account')),
+    staleTime: 0,
+    gcTime: 0,
+  })
+}
+
+export function useDeleteAccountMutation() {
+  return useMutation({ mutationFn: (password: string) => unwrapResponse<{ deleted: boolean }>(api.post('/auth/delete-account', { password })) })
+}
+
 export function useUpdateMyPreferencesMutation() {
   const updateUser = useAuthStore((state) => state.updateUser)
   const queryClient = useQueryClient()

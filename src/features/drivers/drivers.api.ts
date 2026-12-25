@@ -23,11 +23,14 @@ import type { Driver, DriverRating, DriverShopCode, DriverStatus, DriverSummary,
  */
 const DRIVERS_PAGE_SIZE = 20
 
+/** LICENCE_ENDED: can't go online until the licence is put right. */
+export type PlatformDriverFilter = DriverStatus | 'LICENCE_ENDED'
+
 export const driversKeys = {
   verified: ['drivers', 'verified'] as const,
   shop: (branchId: string | null) => ['drivers', 'shop', branchId] as const,
   ownPicker: (branchId: string | null) => ['drivers', 'own-picker', branchId] as const,
-  platformList: (status: DriverStatus | '' | undefined, page: number) =>
+  platformList: (status: PlatformDriverFilter | '' | undefined, page: number) =>
     ['platform', 'drivers', status || 'ALL', page] as const,
 }
 
@@ -64,14 +67,26 @@ export function useVerifiedDriversQuery(enabled = true, scope: { branchId?: stri
 // callers should gate this on the SUPER_ADMIN-only permission check so a non-SUPER_ADMIN who
 // reaches the page (e.g. by direct URL — there's no route-level guard) never fires this request,
 // which the backend would 403 anyway.
-export function usePlatformDriversQuery(status?: DriverStatus | '', enabled = true, page = 1) {
+export function usePlatformDriversQuery(status?: PlatformDriverFilter | '', enabled = true, page = 1) {
   return useQuery({
     queryKey: driversKeys.platformList(status, page),
     queryFn: async () =>
       unwrapResponse<ListState<Driver>>(
-        api.get('/platform/drivers', { params: { page, limit: DRIVERS_PAGE_SIZE, ...(status ? { status } : undefined) } }),
+        api.get('/platform/drivers', {
+          params: { page, limit: DRIVERS_PAGE_SIZE, ...(status === 'LICENCE_ENDED' ? { licence: 'ENDED' } : status ? { status } : undefined) },
+        }),
       ),
     enabled,
+  })
+}
+
+/** The admin looked at the licence and typed until when it is valid. */
+export function useSetDriverLicenceMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ driverId, validUntil }: { driverId: string; validUntil: string }) =>
+      unwrapResponse<Driver>(api.patch(`/platform/drivers/${driverId}/licence`, { validUntil })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['platform', 'drivers'] }),
   })
 }
 

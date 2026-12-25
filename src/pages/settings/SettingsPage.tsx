@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { Lock } from 'lucide-react'
 
 import { DetailGrid, DetailItem, ErrorState, LoadingState, PageHeader, SectionCard } from '@/components/common'
+import { DeleteAccountSection } from '@/components/account/DeleteAccountSection'
 import { LanguageSwitcher } from '@/components/language/LanguageSwitcher'
 import { CheckboxField, FormField } from '@/components/forms'
 import { Badge, Button, Input } from '@/components/ui'
@@ -246,6 +247,7 @@ export function SettingsPage() {
         ) : null}
 
         <SidebarPagesSection />
+        <DeleteAccountSection />
       </div>
     </div>
   )

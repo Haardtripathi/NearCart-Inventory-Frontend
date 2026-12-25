@@ -322,6 +322,10 @@ export interface Driver {
   vehicleNumber: string
   status: DriverStatus
   rating?: DriverRating | null
+  /** As read from the photo. */
+  licenseExpiry?: string | null
+  /** null when the day on file can't be read. */
+  licence?: { endsOn: string; daysLeft: number; ended: boolean } | null
   createdAt?: string
   updatedAt?: string
 }

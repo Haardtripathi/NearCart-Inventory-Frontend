@@ -30,6 +30,14 @@ export function useReviewsQuery(filters: { branchId?: string; page: number; toAn
   })
 }
 
+export type ReviewReportReason = 'RUDE' | 'PRIVATE' | 'NOT_TRUE' | 'OTHER'
+
+export function useReportReviewMutation() {
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: ReviewReportReason }) => unwrapResponse(api.post(`/reviews/${id}/report`, { reason })),
+  })
+}
+
 /** An empty text takes the answer back. */
 export function useAnswerReviewMutation() {
   const queryClient = useQueryClient()
