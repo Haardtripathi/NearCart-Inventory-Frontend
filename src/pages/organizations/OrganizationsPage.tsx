@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'react-hot-toast'
-import { Country, State, City } from 'country-state-city'
+import { usePlaceOptions } from '@/lib/places'
 
 import { Badge, Button, Card, CardContent, Input, OptionSelect } from '@/components/ui'
 import {
@@ -114,7 +114,7 @@ export function OrganizationsPage() {
       addressLine1: '',
       city: '',
       state: '',
-      country: '',
+      country: 'India',
       postalCode: '',
       ownerUserId: '',
       ownerFullName: '',
@@ -125,6 +125,7 @@ export function OrganizationsPage() {
 
   const selectedCountry = form.watch('country')
   const selectedState = form.watch('state')
+  const places = usePlaceOptions(selectedCountry, selectedState, form.watch('city'))
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {
@@ -195,7 +196,7 @@ export function OrganizationsPage() {
           addressLine1: '',
           city: '',
           state: '',
-          country: '',
+          country: 'India',
           postalCode: '',
           ownerUserId: '',
           ownerFullName: '',
@@ -500,7 +501,7 @@ export function OrganizationsPage() {
                         control={form.control as never}
                         name="country"
                         placeholder={t('countryPlaceholder', { ns: 'register' })}
-                        options={Country.getAllCountries().map((c) => ({ value: c.isoCode, label: c.name }))}
+                        options={places.countries}
                         onValueChange={() => {
                           form.setValue('state', '')
                           form.setValue('city', '')
@@ -512,7 +513,7 @@ export function OrganizationsPage() {
                         control={form.control as never}
                         name="state"
                         placeholder={t('statePlaceholder', { ns: 'register' })}
-                        options={selectedCountry ? State.getStatesOfCountry(selectedCountry).map((s) => ({ value: s.isoCode, label: s.name })) : []}
+                        options={places.states}
                         disabled={!selectedCountry}
                         onValueChange={() => {
                           form.setValue('city', '')
@@ -524,7 +525,7 @@ export function OrganizationsPage() {
                         control={form.control as never}
                         name="city"
                         placeholder={t('cityPlaceholder', { ns: 'register' })}
-                        options={selectedCountry && selectedState ? City.getCitiesOfState(selectedCountry, selectedState).map((c) => ({ value: c.name, label: c.name })) : []}
+                        options={places.cities}
                         disabled={!selectedState}
                       />
                     </FormField>

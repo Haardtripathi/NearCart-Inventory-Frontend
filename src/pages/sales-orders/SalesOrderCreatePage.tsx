@@ -7,6 +7,7 @@ import { toast } from 'react-hot-toast'
 import { Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { useBranchesQuery } from '@/features/branches/branches.api'
 import { useCreateSalesOrderMutation } from '@/features/sales-orders/sales-orders.api'
 import { useProductQuery, useProductVariantsQuery } from '@/features/products/products.api'
 import { useTaxRatesQuery } from '@/features/tax-rates/tax-rates.api'
@@ -204,6 +205,13 @@ export function SalesOrderCreatePage() {
       items: [{ productId: '', variantId: '', quantity: 1, unitPrice: 0, taxRate: 0, discountAmount: 0 }],
     },
   })
+  // Most shops have one branch: nothing to choose.
+  const { data: branches } = useBranchesQuery({ page: 1, limit: 100 })
+  const onlyBranchId = branches?.items.length === 1 ? branches.items[0]!.id : undefined
+  const { setValue } = form
+  useEffect(() => {
+    if (onlyBranchId) setValue('branchId', onlyBranchId)
+  }, [onlyBranchId, setValue])
   const source = useWatch({ control: form.control, name: 'source' })
   const finishNow = source === 'WALK_IN' && handedOver
   const itemsFieldArray = useFieldArray({

@@ -6,7 +6,7 @@ import { useNavigate, Link } from 'react-router-dom'
 import { toast } from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
 import { CheckCircle2, Globe2, Package2, Store, Warehouse } from 'lucide-react'
-import { Country, State, City } from 'country-state-city'
+import { usePlaceOptions } from '@/lib/places'
 
 import { PublicNavbar } from '@/components/layout/PublicNavbar'
 import { useRegisterOrganizationOwnerMutation } from '@/features/auth/auth.api'
@@ -91,6 +91,7 @@ export function RegisterOrganizationOwnerPage() {
 
   const selectedCountry = form.watch('country')
   const selectedState = form.watch('state')
+  const places = usePlaceOptions(selectedCountry, selectedState, form.watch('city'))
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -358,7 +359,7 @@ export function RegisterOrganizationOwnerPage() {
                             control={form.control as never}
                             name="country"
                             placeholder={t('register:countryPlaceholder')}
-                            options={Country.getAllCountries().map((c) => ({ value: c.isoCode, label: c.name }))}
+                            options={places.countries}
                             onValueChange={() => {
                               form.setValue('state', '')
                               form.setValue('city', '')
@@ -370,7 +371,7 @@ export function RegisterOrganizationOwnerPage() {
                             control={form.control as never}
                             name="state"
                             placeholder={t('register:statePlaceholder')}
-                            options={selectedCountry ? State.getStatesOfCountry(selectedCountry).map((s) => ({ value: s.isoCode, label: s.name })) : []}
+                            options={places.states}
                             disabled={!selectedCountry}
                             onValueChange={() => {
                               form.setValue('city', '')
@@ -382,7 +383,7 @@ export function RegisterOrganizationOwnerPage() {
                             control={form.control as never}
                             name="city"
                             placeholder={t('register:cityPlaceholder')}
-                            options={selectedCountry && selectedState ? City.getCitiesOfState(selectedCountry, selectedState).map((c) => ({ value: c.name, label: c.name })) : []}
+                            options={places.cities}
                             disabled={!selectedState}
                           />
                         </FormField>

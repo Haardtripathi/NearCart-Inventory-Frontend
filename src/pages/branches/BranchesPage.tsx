@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'react-hot-toast'
 import { Plus } from 'lucide-react'
-import { Country, State, City } from 'country-state-city'
+import { placeNames, usePlaceOptions } from '@/lib/places'
 
 import { useBranchesQuery, useCreateBranchMutation, useDeleteBranchMutation, useUpdateBranchMutation } from '@/features/branches/branches.api'
 import { ShopPhotoVerificationPanel } from './ShopPhotoVerificationPanel'
@@ -87,7 +87,7 @@ export function BranchesPage() {
       addressLine2: '',
       city: '',
       state: '',
-      country: '',
+      country: 'India',
       postalCode: '',
       latitude: '',
       longitude: '',
@@ -103,6 +103,8 @@ export function BranchesPage() {
   const ownDriverPays = useWatch({ control: form.control, name: 'ownDriverPaysAtPickup' })
   const selectedCountry = useWatch({ control: form.control, name: 'country' })
   const selectedState = useWatch({ control: form.control, name: 'state' })
+  const selectedCity = useWatch({ control: form.control, name: 'city' })
+  const places = usePlaceOptions(selectedCountry, selectedState, selectedCity)
 
   const branches = useMemo(() => branchesQuery.data?.items ?? [], [branchesQuery.data?.items])
 
@@ -118,7 +120,7 @@ export function BranchesPage() {
       addressLine2: '',
       city: '',
       state: '',
-      country: '',
+      country: 'India',
       postalCode: '',
       isActive: true,
       ownDriverPaysAtPickup: undefined,
@@ -140,8 +142,7 @@ export function BranchesPage() {
       addressLine1: branch.addressLine1 ?? '',
       addressLine2: branch.addressLine2 ?? '',
       city: branch.city ?? '',
-      state: branch.state ?? '',
-      country: branch.country ?? '',
+      ...placeNames(branch.country, branch.state),
       postalCode: branch.postalCode ?? '',
       latitude: branch.latitude ?? '',
       longitude: branch.longitude ?? '',
@@ -297,7 +298,7 @@ export function BranchesPage() {
                       control={form.control as never}
                       name="country"
                       placeholder={t('common:countryPlaceholder')}
-                      options={Country.getAllCountries().map((c) => ({ value: c.isoCode, label: c.name }))}
+                      options={places.countries}
                       onValueChange={() => {
                         form.setValue('state', '')
                         form.setValue('city', '')
@@ -309,7 +310,7 @@ export function BranchesPage() {
                       control={form.control as never}
                       name="state"
                       placeholder={t('common:statePlaceholder')}
-                      options={selectedCountry ? State.getStatesOfCountry(selectedCountry).map((s) => ({ value: s.isoCode, label: s.name })) : []}
+                      options={places.states}
                       disabled={!selectedCountry}
                       onValueChange={() => {
                         form.setValue('city', '')
@@ -321,7 +322,7 @@ export function BranchesPage() {
                       control={form.control as never}
                       name="city"
                       placeholder={t('common:cityPlaceholder')}
-                      options={selectedCountry && selectedState ? City.getCitiesOfState(selectedCountry, selectedState).map((c) => ({ value: c.name, label: c.name })) : []}
+                      options={places.cities}
                       disabled={!selectedState}
                     />
                   </FormField>
