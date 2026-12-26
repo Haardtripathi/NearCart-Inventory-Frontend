@@ -326,6 +326,8 @@ export interface Driver {
   licenseExpiry?: string | null
   /** null when the day on file can't be read. */
   licence?: { endsOn: string; daysLeft: number; ended: boolean } | null
+  /** Things to look at before approving, e.g. the licence of somebody who is suspended. */
+  warnings?: string[]
   createdAt?: string
   updatedAt?: string
 }

@@ -146,6 +146,15 @@ export function useChangePasswordMutation() {
   })
 }
 
+/** The code goes to the new address; nothing changes yet. */
+export function useStartEmailChangeMutation() {
+  return useMutation({ mutationFn: (input: { email: string; password: string }) => unwrapResponse<{ sentTo: string }>(api.post('/auth/change-email', input)) })
+}
+
+export function useFinishEmailChangeMutation() {
+  return useMutation({ mutationFn: (input: { email: string; code: string }) => unwrapResponse<{ email: string }>(api.post('/auth/change-email/confirm', input)) })
+}
+
 /** `closes`: the shops that close with this account (nobody else owns them). */
 export function useAccountDeletionPreview() {
   return useQuery({

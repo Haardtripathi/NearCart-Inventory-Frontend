@@ -11,7 +11,7 @@ import { MasterCatalogItemDialog } from '@/components/master-catalog/MasterCatal
 import { IndustryDialog } from '@/components/platform/IndustryDialog'
 import { DataTable, DetailGrid, DetailItem, EmptyState, ErrorState, InlineNotice, LoadingState, PageHeader, SectionCard, StatusBadge } from '@/components/common'
 import { Button } from '@/components/ui'
-import { formatNumber, getDisplayName } from '@/lib/utils'
+import { formatNumber, getDisplayName, failed } from '@/lib/utils'
 import { getLanguageLabel } from '@/lib/labels'
 import { LANGUAGE_CODES } from '@/types/common'
 import type { MasterCatalogCategory, MasterCatalogVariantTemplate } from '@/types/masterCatalog'
@@ -100,7 +100,7 @@ export function MasterCatalogItemPage() {
     return <LoadingState label={t('loadingData', { ns: 'common' })} variant="detail" />
   }
 
-  if (itemQuery.isError) {
+  if (failed(itemQuery)) {
     return <ErrorState description="This catalog item could not be loaded right now." onRetry={() => void itemQuery.refetch()} />
   }
 

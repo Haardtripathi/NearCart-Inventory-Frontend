@@ -278,6 +278,12 @@ export const router = createBrowserRouter([
             }),
           },
           {
+            path: 'platform/waiting-areas',
+            lazy: async () => ({
+              Component: (await import('@/pages/platform/WaitingAreasPage')).WaitingAreasPage,
+            }),
+          },
+          {
             path: 'platform/chat-reports',
             lazy: async () => ({
               Component: (await import('@/pages/order-cases/ChatReportsPage')).ChatReportsPage,

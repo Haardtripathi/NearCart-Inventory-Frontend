@@ -9,7 +9,7 @@ import { BranchSelector, CurrencyText } from '@/components/inventory/selectors'
 import { DataTable, EmptyState, ErrorState, FilterBar, LoadingState, PageHeader, PaginationControls, SearchInput, StatusBadge } from '@/components/common'
 import { Button } from '@/components/ui'
 import { usePermissions } from '@/hooks/usePermissions'
-import { formatDate, parseApiError } from '@/lib/utils'
+import { formatDate, parseApiError, failed } from '@/lib/utils'
 import { exportRowsAsCsv } from '@/lib/csv-export'
 
 export function PurchasesPage() {
@@ -58,7 +58,7 @@ export function PurchasesPage() {
     return <LoadingState label="Loading purchases..." variant="list" />
   }
 
-  if (purchasesQuery.isError) {
+  if (failed(purchasesQuery)) {
     return <ErrorState description="Purchases could not be loaded right now." onRetry={() => void purchasesQuery.refetch()} />
   }
 

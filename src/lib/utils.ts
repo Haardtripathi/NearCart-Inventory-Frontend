@@ -155,6 +155,13 @@ export function isNotFoundError(error: unknown) {
   return parseApiError(error).statusCode === 404
 }
 
+/** Show an error page? Not when only a refresh failed: what is on the screen stays, unless the server says no (4xx). */
+export function failed(query: { isError: boolean; data: unknown; error: unknown }) {
+  if (!query.isError) return false
+  const status = parseApiError(query.error).statusCode ?? 0
+  return query.data === undefined || (status >= 400 && status < 500 && status !== 408 && status !== 429)
+}
+
 export function slugify(value: string) {
   return value
     .trim()

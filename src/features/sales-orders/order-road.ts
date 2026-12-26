@@ -36,6 +36,15 @@ type RoadOrder = Pick<
 
 const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase()
 
+/** The shop asked for more time to pack: until when, and how often. Null = not asked. */
+export function packingDelay(order: Pick<SalesOrder, 'status' | 'deliveryDelay'>): { until: string; times: number } | null {
+  const delay = order.status === 'CONFIRMED' ? record(order.deliveryDelay) : null
+  return delay?.reason === 'PACKING' && typeof delay.until === 'string' ? { until: clock(delay.until), times: Number(delay.times) || 1 } : null
+}
+
+/** The part of the number that people say out loud: "0045" of NC-20261226-0045. */
+export const bagNumber = (orderNumber: string) => orderNumber.split('-').at(-1) || orderNumber
+
 /** The one thing worth knowing about this delivery right now; null when all is normal. */
 export function roadNote(order: RoadOrder, now: number): RoadNote | null {
   const name = order.assignedDriver?.fullName

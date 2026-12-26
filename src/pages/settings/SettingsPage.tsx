@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { Lock } from 'lucide-react'
 
 import { DetailGrid, DetailItem, ErrorState, LoadingState, PageHeader, SectionCard } from '@/components/common'
+import { ChangeEmailSection } from '@/components/account/ChangeEmailSection'
 import { DeleteAccountSection } from '@/components/account/DeleteAccountSection'
 import { LanguageSwitcher } from '@/components/language/LanguageSwitcher'
 import { CheckboxField, FormField } from '@/components/forms'
@@ -167,7 +168,7 @@ export function SettingsPage() {
         currentPassword: values.currentPassword,
         newPassword: values.newPassword,
       })
-      toast.success('Password updated')
+      toast.success('Password changed. Every other phone and computer is logged out.')
       form.reset()
     } catch (error) {
       toast.error(parseApiError(error).message)
@@ -195,6 +196,8 @@ export function SettingsPage() {
             <LanguageSwitcher />
           </div>
         </SectionCard>
+
+        <ChangeEmailSection />
 
         <SectionCard title={t('passwordTitle')} description={t('passwordDescription')}>
           <form className="space-y-4" onSubmit={onSubmit}>

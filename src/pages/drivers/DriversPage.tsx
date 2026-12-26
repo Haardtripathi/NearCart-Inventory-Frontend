@@ -9,7 +9,7 @@ import { ConfirmDialog, DataTable, EmptyState, ErrorState, FilterBar, LoadingSta
 import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input, Label, OptionSelect } from '@/components/ui'
 import { DRIVER_STATUSES, type Driver } from '@/types/common'
 import { getDriverStatusLabel } from '@/lib/labels'
-import { cn, formatDate, parseApiError } from '@/lib/utils'
+import { cn, formatDate, parseApiError, failed } from '@/lib/utils'
 
 export function DriversPage() {
   const { t } = useTranslation('common')
@@ -41,7 +41,7 @@ export function DriversPage() {
     return <LoadingState label="Loading drivers..." variant="list" />
   }
 
-  if (driversQuery.isError) {
+  if (failed(driversQuery)) {
     return <ErrorState description="Drivers could not be loaded right now." onRetry={() => void driversQuery.refetch()} />
   }
 
@@ -80,6 +80,9 @@ export function DriversPage() {
                   <p className="font-medium text-slate-900">{driver.fullName}</p>
                   <p className="text-xs text-slate-500">{driver.phone}{driver.email ? ` · ${driver.email}` : ''}</p>
                   {driver.rating ? <p className="text-xs text-slate-500">{formatDriverRating(driver.rating)}</p> : null}
+                  {(driver.warnings ?? []).map((warning) => (
+                    <p className="mt-1 max-w-64 text-sm font-semibold text-rose-700" key={warning}>{warning}</p>
+                  ))}
                 </div>
               ),
             },

@@ -16,7 +16,7 @@ import {
   SectionCard,
   StatusBadge,
 } from '@/components/common'
-import { formatDateTime, isNotFoundError } from '@/lib/utils'
+import { formatDateTime, isNotFoundError, failed } from '@/lib/utils'
 
 export function PlatformOrganizationsPage() {
   const { t } = useTranslation(['platform', 'common'])
@@ -56,7 +56,7 @@ export function PlatformOrganizationsPage() {
     return <LoadingState label={t('loadingData', { ns: 'common' })} variant="dashboard" />
   }
 
-  if (overviewQuery.isError) {
+  if (failed(overviewQuery)) {
     // GET /platform/organizations doesn't exist on the backend yet (this page was built ahead of
     // it — see features/platform/platform.api.ts). A 404 here isn't a transient failure a retry
     // can fix, so don't offer a Retry button that will just fail again forever; say so plainly.

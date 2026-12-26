@@ -8,7 +8,7 @@ import { BranchSelector } from '@/components/inventory/selectors'
 import { DataTable, EmptyState, ErrorState, FilterBar, LoadingState, PageHeader, PaginationControls, SearchInput, StatusBadge } from '@/components/common'
 import { Button } from '@/components/ui'
 import { usePermissions } from '@/hooks/usePermissions'
-import { formatDateTime } from '@/lib/utils'
+import { formatDateTime, failed } from '@/lib/utils'
 
 export function StockTransfersPage() {
   const { t } = useTranslation('common')
@@ -30,7 +30,7 @@ export function StockTransfersPage() {
     return <LoadingState label="Loading stock transfers..." variant="list" />
   }
 
-  if (transfersQuery.isError) {
+  if (failed(transfersQuery)) {
     return <ErrorState description="Stock transfers could not be loaded right now." onRetry={() => void transfersQuery.refetch()} />
   }
 

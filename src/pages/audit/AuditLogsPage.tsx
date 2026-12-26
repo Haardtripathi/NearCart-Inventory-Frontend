@@ -7,7 +7,7 @@ import { AccessDeniedPage } from '@/pages/errors/AccessDeniedPage'
 import { DataTable, EmptyState, ErrorState, FilterBar, LoadingState, PageHeader, PaginationControls, SearchInput, StatusBadge } from '@/components/common'
 import { DatePicker, Input, OptionSelect } from '@/components/ui'
 import { AUDIT_ACTIONS, type AuditAction } from '@/types/common'
-import { formatDateForInput, formatDateTime, parseDateValue } from '@/lib/utils'
+import { formatDateForInput, formatDateTime, parseDateValue, failed } from '@/lib/utils'
 import { getAuditActionLabel } from '@/lib/labels'
 
 export function AuditLogsPage() {
@@ -38,7 +38,7 @@ export function AuditLogsPage() {
     return <LoadingState label="Loading audit logs..." variant="list" />
   }
 
-  if (auditQuery.isError) {
+  if (failed(auditQuery)) {
     return <ErrorState description="Audit logs could not be loaded right now." onRetry={() => void auditQuery.refetch()} />
   }
 

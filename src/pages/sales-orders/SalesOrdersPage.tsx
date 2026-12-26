@@ -20,7 +20,7 @@ import { BranchSelector, CurrencyText } from '@/components/inventory/selectors'
 import { DataTable, EmptyState, ErrorState, FilterBar, LoadingState, PageHeader, PaginationControls, SearchInput, StatusBadge } from '@/components/common'
 import { Badge, Button, OptionSelect } from '@/components/ui'
 import { PAYMENT_STATUSES, SALES_ORDER_STATUSES, type PaymentStatus, type SalesOrderStatus } from '@/types/common'
-import { formatDateTime, parseApiError } from '@/lib/utils'
+import { formatDateTime, parseApiError, failed } from '@/lib/utils'
 import { exportRowsAsCsv } from '@/lib/csv-export'
 import { getPaymentStatusLabel, getSalesOrderStatusLabel } from '@/lib/labels'
 
@@ -88,7 +88,7 @@ export function SalesOrdersPage() {
     return <LoadingState label="Loading sales orders..." variant="list" />
   }
 
-  if (ordersQuery.isError) {
+  if (failed(ordersQuery)) {
     return <ErrorState description="Sales orders could not be loaded right now." onRetry={() => void ordersQuery.refetch()} />
   }
 

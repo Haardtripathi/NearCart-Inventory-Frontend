@@ -8,7 +8,7 @@ import { Badge, Button, OptionSelect } from '@/components/ui'
 import { usePermissions } from '@/hooks/usePermissions'
 import { AccessDeniedPage } from '@/pages/errors/AccessDeniedPage'
 import { serverNow } from '@/lib/clock'
-import { formatDateTime, parseApiError } from '@/lib/utils'
+import { formatDateTime, parseApiError, failed } from '@/lib/utils'
 import type { DriverShopCode, ShopDriver } from '@/types/common'
 
 /** Seconds left until `expiresAt`, ticking once a second while a code is on screen. */
@@ -117,7 +117,7 @@ export function ShopDriversPage() {
         ) : null}
         {driversQuery.isLoading ? (
           <LoadingState label="Loading drivers..." variant="list" />
-        ) : driversQuery.isError ? (
+        ) : failed(driversQuery) ? (
           <ErrorState description="Your drivers could not be loaded right now." onRetry={() => void driversQuery.refetch()} />
         ) : (
           <div className="rows-animate-in">

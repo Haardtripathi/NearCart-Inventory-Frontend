@@ -7,7 +7,7 @@ import { EmptyState, ErrorState, LoadingState, PageHeader, PaginationControls } 
 import { Stars } from '@/components/common/Stars'
 import { BranchSelector } from '@/components/inventory/selectors'
 import { Button, Card, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Label, Textarea } from '@/components/ui'
-import { formatDateTime, parseApiError } from '@/lib/utils'
+import { formatDateTime, parseApiError, failed } from '@/lib/utils'
 
 /** What customers wrote about the shop. The answer is public: everyone reads both. */
 export function ReviewsPage() {
@@ -56,7 +56,7 @@ export function ReviewsPage() {
       </div>
       {query.isPending ? (
         <LoadingState label="Loading reviews..." variant="list" />
-      ) : query.isError ? (
+      ) : failed(query) ? (
         <ErrorState description={parseApiError(query.error).message} onRetry={() => void query.refetch()} />
       ) : reviews.length === 0 ? (
         toAnswer ? (

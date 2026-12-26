@@ -6,7 +6,7 @@ import { CurrencyText, QuantityText } from '@/components/inventory/selectors'
 import { DataTable, DetailGrid, DetailItem, EmptyState, ErrorState, InlineNotice, LoadingState, PageHeader, SectionCard, StatusBadge } from '@/components/common'
 import { Button } from '@/components/ui'
 import { usePermissions } from '@/hooks/usePermissions'
-import { formatDateTime, parseApiError } from '@/lib/utils'
+import { formatDateTime, parseApiError, failed } from '@/lib/utils'
 
 export function PurchaseDetailPage() {
   const { id } = useParams()
@@ -18,7 +18,7 @@ export function PurchaseDetailPage() {
     return <LoadingState label="Loading purchase..." variant="detail" />
   }
 
-  if (purchaseQuery.isError) {
+  if (failed(purchaseQuery)) {
     return <ErrorState description="Purchase details could not be loaded right now." onRetry={() => void purchaseQuery.refetch()} />
   }
 

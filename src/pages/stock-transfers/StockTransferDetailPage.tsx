@@ -6,7 +6,7 @@ import { CurrencyText, QuantityText } from '@/components/inventory/selectors'
 import { DataTable, DetailGrid, DetailItem, EmptyState, ErrorState, InlineNotice, LoadingState, PageHeader, SectionCard, StatusBadge } from '@/components/common'
 import { Button } from '@/components/ui'
 import { usePermissions } from '@/hooks/usePermissions'
-import { formatDateTime, parseApiError } from '@/lib/utils'
+import { formatDateTime, parseApiError, failed } from '@/lib/utils'
 
 export function StockTransferDetailPage() {
   const { id } = useParams()
@@ -19,7 +19,7 @@ export function StockTransferDetailPage() {
     return <LoadingState label="Loading stock transfer..." variant="detail" />
   }
 
-  if (transferQuery.isError) {
+  if (failed(transferQuery)) {
     return <ErrorState description="Stock transfer details could not be loaded right now." onRetry={() => void transferQuery.refetch()} />
   }
 

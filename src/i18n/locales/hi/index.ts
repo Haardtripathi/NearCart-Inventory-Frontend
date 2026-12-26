@@ -423,6 +423,9 @@ export const hi = {
     allowBackorderDescription: 'जब स्टॉक उपलब्ध न हो तब भी बेचने की अनुमति दें।',
     allowNegativeStock: 'नेगेटिव स्टॉक की अनुमति दें',
     allowNegativeStockDescription: 'केवल तब उपयोगी जब जानबूझकर ओवरसेलिंग समर्थित हो।',
+    maxPerOrder: 'एक ऑर्डर में ज़्यादा से ज़्यादा',
+    maxPerOrderHint: 'ऑफ़र के लिए: एक ग्राहक एक NearCart ऑर्डर में कितने ले सकता है।',
+    maxPerOrderNone: 'कोई सीमा नहीं',
     shopOnly: 'केवल मेरी दुकान में',
     shopOnlyDescription: 'ग्राहकों को यह NearCart पर नहीं दिखेगा। आप इसका स्टॉक गिन सकते हैं और काउंटर पर बेच सकते हैं।',
     notSoldOnline: {
@@ -1091,7 +1094,7 @@ export const hi = {
     healthStatus: 'हेल्थ स्थिति',
     healthTimestamp: 'हेल्थ टाइमस्टैम्प',
     passwordTitle: 'पासवर्ड',
-    passwordDescription: 'प्रमाणित सत्र से सीधे अपना पासवर्ड बदलें।',
+    passwordDescription: 'कम से कम 8 अक्षर या अंक। बाकी सभी फ़ोन और कंप्यूटर लॉग आउट हो जाएँगे।',
     currentPassword: 'वर्तमान पासवर्ड',
     newPassword: 'नया पासवर्ड',
     confirmNewPassword: 'नए पासवर्ड की पुष्टि करें',

@@ -33,6 +33,7 @@ import {
   Truck,
   Users,
   Warehouse,
+  MapPin,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -150,6 +151,7 @@ const navigationSections: NavigationSection[] = [
       { to: '/users', label: 'Users', icon: Users, requiresAnyRole: ['SUPER_ADMIN', 'ORG_ADMIN'], visibilityKey: 'users' },
       { to: '/platform/organizations', label: 'Platform Organizations', translationKey: 'platformOrganizations', icon: Globe, requiresRole: 'SUPER_ADMIN' },
       { to: '/platform/sos', label: 'Driver SOS', icon: Siren, requiresRole: 'SUPER_ADMIN' },
+      { to: '/platform/waiting-areas', label: 'Where people wait', icon: MapPin, requiresRole: 'SUPER_ADMIN' },
       { to: '/platform/reviews', label: 'Reported reviews', icon: Star, requiresRole: 'SUPER_ADMIN' },
       { to: '/platform/notices', label: 'Notices', icon: Megaphone, requiresRole: 'SUPER_ADMIN' },
       { to: '/platform/order-cases', label: 'Reports for NearCart', icon: MessageSquareWarning, requiresRole: 'SUPER_ADMIN' },

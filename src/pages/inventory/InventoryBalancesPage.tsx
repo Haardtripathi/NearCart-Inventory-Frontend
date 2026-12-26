@@ -10,7 +10,7 @@ import { BranchSelector, ProductSelector, QuantityText, VariantSelector } from '
 import { DataTable, EmptyState, ErrorState, FilterBar, LoadingState, PageHeader, PaginationControls, SearchInput, StatusBadge } from '@/components/common'
 import { CheckboxField } from '@/components/forms'
 import { Button } from '@/components/ui'
-import { getDisplayName } from '@/lib/utils'
+import { getDisplayName, failed } from '@/lib/utils'
 
 /**
  * Mirrors the backend's `isLowStock` (src/utils/stock.ts): low stock is onHand <= the HIGHER of
@@ -53,7 +53,7 @@ export function InventoryBalancesPage() {
     return <LoadingState label="Loading inventory balances..." variant="list" />
   }
 
-  if (balancesQuery.isError) {
+  if (failed(balancesQuery)) {
     return <ErrorState description="Inventory balances could not be loaded right now." onRetry={() => void balancesQuery.refetch()} />
   }
 

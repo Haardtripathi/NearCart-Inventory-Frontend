@@ -208,6 +208,15 @@ export function useMarkSalesOrderReadyMutation() {
   })
 }
 
+/** POST /sales-orders/:id/more-time — the customer sees the new time. Twice per order at most. */
+export function useMoreTimeMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, minutes }: { id: string; minutes: number }) => unwrapResponse<SalesOrder>(api.post(`/sales-orders/${id}/more-time`, { minutes })),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['sales-orders'] }),
+  })
+}
+
 // Requires status READY. Per PHASE1_REQUIREMENTS.md: `POST /api/sales-orders/:id/assign-driver`
 // with body `{ driverId }`, sets `assignedDriverId`.
 export function useAssignSalesOrderDriverMutation() {

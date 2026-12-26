@@ -9,7 +9,7 @@ import { MovementReference } from '@/components/inventory/MovementReference'
 import { CurrencyText, QuantityText } from '@/components/inventory/selectors'
 import { DataTable, DetailGrid, DetailItem, EmptyState, ErrorState, InlineNotice, LoadingState, PageHeader, SectionCard, StatusBadge } from '@/components/common'
 import { Button } from '@/components/ui'
-import { formatDateTime, formatNumber, getDisplayName } from '@/lib/utils'
+import { formatDateTime, formatNumber, getDisplayName, failed } from '@/lib/utils'
 import { LANGUAGE_CODES, type Category } from '@/types/common'
 import type { ProductVariant } from '@/types/product'
 
@@ -65,7 +65,7 @@ export function ProductDetailPage() {
     return <LoadingState label={t('loadingData', { ns: 'common' })} variant="detail" />
   }
 
-  if (productQuery.isError) {
+  if (failed(productQuery)) {
     return <ErrorState description="Product details could not be loaded right now." onRetry={() => void productQuery.refetch()} />
   }
 

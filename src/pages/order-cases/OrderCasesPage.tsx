@@ -5,7 +5,7 @@ import { ChevronDown, Phone } from 'lucide-react'
 import { EmptyState, ErrorState, LoadingState, PageHeader } from '@/components/common'
 import { Button, Card, Input, Textarea } from '@/components/ui'
 import { newMessageId, useCaseAgentsQuery, useOrderCaseMutation, useOrderCasesQuery, type CaseFilters, type Desk, type OrderCase } from '@/features/order-cases/order-cases.api'
-import { cn, formatDateTime, parseApiError } from '@/lib/utils'
+import { cn, formatDateTime, parseApiError, failed } from '@/lib/utils'
 
 const COPY = {
   shop: {
@@ -104,7 +104,7 @@ export function OrderCasesPage({ desk }: { desk: Desk }) {
       )}
       {query.isLoading ? (
         <LoadingState variant="list" />
-      ) : query.isError ? (
+      ) : failed(query) ? (
         <ErrorState description={parseApiError(query.error).message} onRetry={() => void query.refetch()} />
       ) : items.length === 0 ? (
         <EmptyState description={filtered ? 'Change or clear your filters to see more reports.' : open ? COPY[desk].empty : 'Closed reports appear here.'} title={filtered ? 'No matching reports' : open ? 'No open reports' : 'No closed reports'} />

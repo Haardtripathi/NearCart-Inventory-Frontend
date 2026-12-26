@@ -29,12 +29,13 @@ import { driverStatusText } from '@/features/sales-orders/driver-status'
 import { atText, laterText } from '@/features/sales-orders/delivery-window'
 import { useBlockCustomerMutation, useUnblockCustomerMutation } from '@/features/customers/blocked-customers.api'
 import { historyText } from '@/features/customers/customer-history'
-import { deliveredFacts, roadNote } from '@/features/sales-orders/order-road'
+import { bagNumber, deliveredFacts, packingDelay, roadNote } from '@/features/sales-orders/order-road'
+import { MoreTimeDialog } from '@/features/sales-orders/MoreTimeDialog'
 import { CurrencyText, QuantityText } from '@/components/inventory/selectors'
 import { ConfirmDialog, DataTable, DetailGrid, DetailItem, EmptyState, ErrorState, InlineNotice, LoadingState, PageHeader, SectionCard, StatusBadge } from '@/components/common'
 import { Badge, Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input, OptionSelect } from '@/components/ui'
 import { usePermissions } from '@/hooks/usePermissions'
-import { formatDateTime, formatNumber, parseApiError } from '@/lib/utils'
+import { formatDateTime, formatNumber, parseApiError, failed } from '@/lib/utils'
 import type { SalesOrder, SalesOrderItem } from '@/types/inventory'
 import { OrderChats } from '@/features/chat/OrderChats'
 
@@ -46,6 +47,7 @@ export function SalesOrderDetailPage() {
   const { t: tMoney } = useTranslation('goodsPayments')
   const openMoney = useOpenGoodsPaymentsQuery().data?.items
   const [cancelOpen, setCancelOpen] = useState(false)
+  const [moreTimeOpen, setMoreTimeOpen] = useState(false)
   const { id } = useParams()
   const permissions = usePermissions()
   const [rejectOpen, setRejectOpen] = useState(false)
@@ -97,7 +99,7 @@ export function SalesOrderDetailPage() {
     return <LoadingState label="Loading sales order..." variant="detail" />
   }
 
-  if (orderQuery.isError) {
+  if (failed(orderQuery)) {
     return <ErrorState description="Sales order details could not be loaded right now." onRetry={() => void orderQuery.refetch()} />
   }
 
@@ -139,6 +141,7 @@ export function SalesOrderDetailPage() {
       toast.error(parseApiError(error).message)
     }
   }
+  const packing = packingDelay(order)
   const photoItemsOpen = Boolean(order.photoItems) && order.photoItems?.state !== 'ANSWERED'
 
   return (
@@ -181,6 +184,12 @@ export function SalesOrderDetailPage() {
             {order.takenOff !== undefined && (order.status === 'CONFIRMED' || order.status === 'READY') && !['PAID', 'RECEIVED'].includes(order.goodsPayment?.status ?? '') && order.items.length > 0 ? (
               <Button variant="outline" onClick={() => setPartialOpen(true)}>
                 Something is missing
+              </Button>
+            ) : null}
+            {/* Whoever packs may ask. An order for a chosen hour has its own time. */}
+            {order.source === 'APP' && order.status === 'CONFIRMED' && !order.deliverFrom && (packing?.times ?? 0) < 2 ? (
+              <Button variant="outline" onClick={() => setMoreTimeOpen(true)}>
+                {packing ? 'Need even more time' : 'Need more time'}
               </Button>
             ) : null}
             {permissions.canManageSalesOrderLifecycle && order.status === 'CONFIRMED' ? (
@@ -239,6 +248,13 @@ export function SalesOrderDetailPage() {
           Customer added after ordering: {order.addedItems.map((item) => `${item.quantity} × ${item.name ?? 'item'}`).join(', ')}
         </InlineNotice>
       ) : null}
+      {packing ? <InlineNotice tone="warning">You asked for more time. The customer expects it packed by {packing.until}.</InlineNotice> : null}
+      {order.source === 'APP' && order.status === 'CONFIRMED' ? (
+        <InlineNotice>
+          Write <strong>{bagNumber(order.orderNumber)}</strong> on the bag. The driver looks for this number.
+        </InlineNotice>
+      ) : null}
+      {moreTimeOpen ? <MoreTimeDialog orderId={order.id} onClose={() => setMoreTimeOpen(false)} /> : null}
       <PhotoItemsPanel key={order.id} order={order} canPrice={permissions.canManageSalesOrderLifecycle && !addingItems} />
       {money.map((entry) => (
         <GoodsPaymentCard hasDriver={Boolean(order.assignedDriver)} key={entry.paymentId ?? 'current'} money={entry} />

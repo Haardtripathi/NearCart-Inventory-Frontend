@@ -11,7 +11,7 @@ import { useCategoryOptions } from '@/features/categories/categories.api'
 import { useDebounce } from '@/hooks/useDebounce'
 import { ConfirmDialog, DataTable, EmptyState, ErrorState, FilterBar, LoadingState, PageHeader, PaginationControls, SearchInput, StatusBadge } from '@/components/common'
 import { Button, OptionSelect } from '@/components/ui'
-import { formatCurrency, getDisplayName, parseApiError } from '@/lib/utils'
+import { formatCurrency, getDisplayName, parseApiError, failed } from '@/lib/utils'
 import { PRODUCT_STATUSES, type ProductStatus } from '@/types/common'
 
 export function ProductsPage() {
@@ -44,7 +44,7 @@ export function ProductsPage() {
     return <LoadingState label={t('loadingProducts')} variant="list" />
   }
 
-  if (productsQuery.isError) {
+  if (failed(productsQuery)) {
     return <ErrorState description="Products could not be loaded right now." onRetry={() => void productsQuery.refetch()} />
   }
 

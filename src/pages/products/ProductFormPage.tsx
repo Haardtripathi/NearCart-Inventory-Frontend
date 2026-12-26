@@ -28,7 +28,7 @@ import { IndustryDialog } from '@/components/platform/IndustryDialog'
 import { useActiveOrganizationContext } from '@/hooks/useActiveOrganizationContext'
 import { usePermissions } from '@/hooks/usePermissions'
 import { useOrgStore } from '@/store/org.store'
-import { getDisplayName, parseApiError } from '@/lib/utils'
+import { getDisplayName, parseApiError, failed } from '@/lib/utils'
 import { PRODUCT_STATUSES, PRODUCT_TYPES, TRACK_METHODS, type TranslationInput, type VariantTranslationInput } from '@/types/common'
 import type { ProductVariantPayload } from '@/types/product'
 
@@ -66,6 +66,7 @@ const productSchema = z.object({
   allowBackorder: z.boolean().default(false),
   allowNegativeStock: z.boolean().default(false),
   shopOnly: z.boolean().default(false),
+  maxPerOrder: z.string().trim().regex(/^([1-9]\d{0,2})?$/, 'A number from 1 to 999, or leave it empty').default(''),
   trackMethod: z.enum(TRACK_METHODS).default('PIECE'),
   primaryUnitId: z.string().trim().optional(),
   imageUrl: z.string().trim().optional(),
@@ -428,6 +429,7 @@ export function ProductFormPage() {
       allowBackorder: false,
       allowNegativeStock: false,
       shopOnly: false,
+      maxPerOrder: '',
       trackMethod: 'PIECE',
       primaryUnitId: '',
       imageUrl: '',
@@ -495,6 +497,7 @@ export function ProductFormPage() {
       allowBackorder: productQuery.data.allowBackorder,
       allowNegativeStock: productQuery.data.allowNegativeStock,
       shopOnly: productQuery.data.shopOnly ?? false,
+      maxPerOrder: productQuery.data.maxPerOrder ? String(productQuery.data.maxPerOrder) : '',
       trackMethod: productQuery.data.trackMethod,
       primaryUnitId: productQuery.data.primaryUnitId ?? '',
       imageUrl: productQuery.data.imageUrl ?? '',
@@ -594,6 +597,7 @@ export function ProductFormPage() {
         allowBackorder: values.allowBackorder,
         allowNegativeStock: values.allowNegativeStock,
         shopOnly: values.shopOnly,
+        maxPerOrder: Number(values.maxPerOrder) || null,
         trackMethod: values.trackMethod,
         primaryUnitId: values.primaryUnitId ?? '',
         imageUrl: values.imageUrl ?? '',
@@ -678,7 +682,7 @@ export function ProductFormPage() {
   // The zod-required `name` field happens to block an actual accidental blank-overwrite submit,
   // but the page would still be actively misleading. Match the ErrorState+retry pattern every
   // other detail/edit page in this app already uses for a failed fetch.
-  if (isEdit && productQuery.isError) {
+  if (isEdit && failed(productQuery)) {
     return <ErrorState description="This product could not be loaded right now." onRetry={() => void productQuery.refetch()} />
   }
 
@@ -774,6 +778,9 @@ export function ProductFormPage() {
               )}
             />
           </div>
+          <FormField className="mt-4 max-w-xs" label={t('maxPerOrder')} description={t('maxPerOrderHint')} error={form.formState.errors.maxPerOrder?.message}>
+            <Input inputMode="numeric" placeholder={t('maxPerOrderNone')} {...form.register('maxPerOrder')} />
+          </FormField>
           <DisclosurePanel
             className="mt-5"
             title={t('moreSettings')}

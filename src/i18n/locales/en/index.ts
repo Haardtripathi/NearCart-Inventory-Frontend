@@ -423,6 +423,9 @@ export const en = {
     allowBackorderDescription: 'Permit selling when stock is currently unavailable.',
     allowNegativeStock: 'Allow negative stock',
     allowNegativeStockDescription: 'Useful only when overselling is intentionally supported.',
+    maxPerOrder: 'Most per order',
+    maxPerOrderHint: 'For offers: how many one customer can take in one NearCart order.',
+    maxPerOrderNone: 'No limit',
     shopOnly: 'Only in my shop',
     shopOnlyDescription: "Customers don't see it on NearCart. You still count its stock and sell it at the counter.",
     notSoldOnline: {
@@ -1101,7 +1104,7 @@ export const en = {
     healthStatus: 'Health status',
     healthTimestamp: 'Health timestamp',
     passwordTitle: 'Password',
-    passwordDescription: 'Use at least 8 characters.',
+    passwordDescription: 'At least 8 letters or numbers. This logs out every other phone and computer.',
     currentPassword: 'Current password',
     newPassword: 'New password',
     confirmNewPassword: 'Confirm new password',
