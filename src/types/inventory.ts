@@ -350,6 +350,8 @@ export interface SalesOrderPayload {
   status?: Extract<SalesOrderStatus, 'DRAFT' | 'PENDING' | 'READY' | 'OUT_FOR_DELIVERY'>
   paymentStatus?: PaymentStatus
   notes?: string | null
+  /** A walk-in customer has the items already: the sale is finished at once. */
+  handedOver?: boolean
   items: SalesOrderItem[]
 }
 

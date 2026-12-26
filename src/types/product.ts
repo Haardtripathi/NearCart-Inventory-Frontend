@@ -27,6 +27,9 @@ export interface ProductVariant extends LocalizedRecord {
   minStockLevel: string
   maxStockLevel?: Nullable<string>
   weight?: Nullable<string>
+  /** Loose goods: the size (1 kg) this one takes its stock and price from, and how much of it (250 g = 0.25). */
+  stockVariantId?: Nullable<string>
+  stockFactor?: Nullable<string>
   unitId?: Nullable<string>
   unit?: Nullable<Unit>
   isDefault: boolean
@@ -57,6 +60,10 @@ export interface Product extends LocalizedRecord {
   shopOnly?: boolean
   /** Most of each size in one NearCart order; null = no limit. */
   maxPerOrder?: number | null
+  /** The mark on the pack; null = not food, or the shop didn't say. */
+  foodType?: 'VEG' | 'NON_VEG' | null
+  /** Photos after the main one. */
+  morePhotos?: string[] | null
   /** Set when NearCart can never sell it, whatever the shop chooses. */
   notSoldOnline?: 'TOBACCO' | 'ALCOHOL' | 'MEDICINE' | null
   trackMethod: TrackMethod
@@ -131,6 +138,8 @@ export interface ProductPayload {
   shopOnly?: boolean
   /** Most of each size in one NearCart order; null = no limit. */
   maxPerOrder?: number | null
+  foodType?: 'VEG' | 'NON_VEG' | null
+  morePhotos?: string[]
   trackMethod?: TrackMethod
   primaryUnitId?: string | null
   imageUrl?: string | null

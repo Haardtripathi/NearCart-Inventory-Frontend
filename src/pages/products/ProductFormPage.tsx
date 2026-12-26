@@ -15,9 +15,12 @@ import {
   useProductQuery,
   useUpdateProductMutation,
   useUpdateVariantMutation,
+  useSetLooseSizesMutation,
 } from '@/features/products/products.api'
 import { CheckboxField, ControlledSelect, DirtyStatePrompt, FormField, KeyValueEditor, TranslationFields } from '@/components/forms'
+import { MorePhotosField } from '@/components/forms/MorePhotosField'
 import { ImageUploadField } from '@/components/forms/ImageUploadField'
+import { LooseSizesField } from '@/components/inventory/LooseSizesField'
 import { BranchSelector, BrandSelector } from '@/components/inventory/selectors'
 import { useBranchesQuery } from '@/features/branches/branches.api'
 import { useCreateAdjustmentMutation } from '@/features/inventory/inventory.api'
@@ -28,6 +31,7 @@ import { IndustryDialog } from '@/components/platform/IndustryDialog'
 import { useActiveOrganizationContext } from '@/hooks/useActiveOrganizationContext'
 import { usePermissions } from '@/hooks/usePermissions'
 import { useOrgStore } from '@/store/org.store'
+import { isLoose, looseSizeName, looseStateOf, type LooseState } from '@/lib/looseSizes'
 import { getDisplayName, parseApiError, failed } from '@/lib/utils'
 import { PRODUCT_STATUSES, PRODUCT_TYPES, TRACK_METHODS, type TranslationInput, type VariantTranslationInput } from '@/types/common'
 import type { ProductVariantPayload } from '@/types/product'
@@ -66,6 +70,8 @@ const productSchema = z.object({
   allowBackorder: z.boolean().default(false),
   allowNegativeStock: z.boolean().default(false),
   shopOnly: z.boolean().default(false),
+  foodType: z.enum(['VEG', 'NON_VEG', '']).default(''),
+  morePhotos: z.array(z.string()).default([]),
   maxPerOrder: z.string().trim().regex(/^([1-9]\d{0,2})?$/, 'A number from 1 to 999, or leave it empty').default(''),
   trackMethod: z.enum(TRACK_METHODS).default('PIECE'),
   primaryUnitId: z.string().trim().optional(),
@@ -429,6 +435,8 @@ export function ProductFormPage() {
       allowBackorder: false,
       allowNegativeStock: false,
       shopOnly: false,
+      foodType: '',
+      morePhotos: [],
       maxPerOrder: '',
       trackMethod: 'PIECE',
       primaryUnitId: '',
@@ -497,13 +505,16 @@ export function ProductFormPage() {
       allowBackorder: productQuery.data.allowBackorder,
       allowNegativeStock: productQuery.data.allowNegativeStock,
       shopOnly: productQuery.data.shopOnly ?? false,
+      foodType: productQuery.data.foodType ?? '',
+      morePhotos: productQuery.data.morePhotos ?? [],
       maxPerOrder: productQuery.data.maxPerOrder ? String(productQuery.data.maxPerOrder) : '',
       trackMethod: productQuery.data.trackMethod,
       primaryUnitId: productQuery.data.primaryUnitId ?? '',
       imageUrl: productQuery.data.imageUrl ?? '',
       tags: Array.isArray(productQuery.data.tags) ? productQuery.data.tags.join(', ') : '',
       translations: productQuery.data.translations ?? [],
-      variants: productQuery.data.variants.map((variant) => ({
+      // 250 g follows 1 kg, so only 1 kg is edited here.
+      variants: productQuery.data.variants.filter((variant) => !variant.stockVariantId).map((variant) => ({
         id: variant.id,
         // A size nobody typed is stored as the product's name.
         name: variant.name === productQuery.data.name ? '' : variant.name ?? '',
@@ -568,6 +579,14 @@ export function ProductFormPage() {
     form.setValue('variants', [form.getValues('variants.0')], { shouldDirty: true })
   }
 
+  // What was clicked here, else what is saved.
+  const [looseEdit, setLooseEdit] = useState<LooseState | null>(null)
+  const loose = looseEdit ?? looseStateOf(productQuery.data)
+  const looseMutation = useSetLooseSizesMutation()
+  const savedLoose = isLoose(productQuery.data)
+  const listsVariants = productType === 'VARIABLE' && !savedLoose
+  const fullPrice = Number(useWatch({ control: form.control, name: 'variants.0.sellingPrice' })) || 0
+
   const units = useMemo(
     () => unitsQuery.data?.items.map((item) => ({ id: item.id, name: getDisplayName(item, item.name) })) ?? [],
     [unitsQuery.data?.items],
@@ -597,6 +616,8 @@ export function ProductFormPage() {
         allowBackorder: values.allowBackorder,
         allowNegativeStock: values.allowNegativeStock,
         shopOnly: values.shopOnly,
+        foodType: values.foodType || null,
+        morePhotos: values.morePhotos,
         maxPerOrder: Number(values.maxPerOrder) || null,
         trackMethod: values.trackMethod,
         primaryUnitId: values.primaryUnitId ?? '',
@@ -612,6 +633,14 @@ export function ProductFormPage() {
           variants: values.productType === 'VARIABLE' ? normalizedVariants : undefined,
         })
         const quantity = Number(openingStock)
+        const looseSaved = async () => {
+          if (!loose.unit || values.productType !== 'SIMPLE') return
+          try {
+            await looseMutation.mutateAsync({ id: created.id, unit: loose.unit, sizes: loose.sizes })
+          } catch (error) {
+            toast.error(`The product is saved, but not its sizes. ${parseApiError(error).message}`)
+          }
+        }
         const variantId = created.variants[0]?.id
         if (asksOpeningStock && quantity > 0 && openingBranchId && variantId) {
           try {
@@ -629,6 +658,7 @@ export function ProductFormPage() {
             return
           }
         }
+        await looseSaved()
         toast.success(created.notSoldOnline ? t(`notSoldOnline.${created.notSoldOnline}`) : t('createdSuccess'))
         navigate(`/products/${created.id}`)
         return
@@ -655,6 +685,10 @@ export function ProductFormPage() {
             payload: variantPayload,
           })
         }
+      }
+
+      if (looseEdit) {
+        await looseMutation.mutateAsync({ id: id!, unit: loose.unit ?? 'KG', sizes: loose.sizes })
       }
 
       toast.success(saved.notSoldOnline ? t(`notSoldOnline.${saved.notSoldOnline}`) : t('updatedSuccess'))
@@ -706,6 +740,7 @@ export function ProductFormPage() {
               <ControlledSelect
                 control={form.control}
                 name="productType"
+                disabled={savedLoose}
                 options={PRODUCT_TYPES.map((type) => ({ value: type, label: t(`typeValues.${type}`, { defaultValue: type }) }))}
                 onValueChange={trimVariantsForSimpleType}
               />
@@ -777,6 +812,20 @@ export function ProductFormPage() {
                 />
               )}
             />
+          </div>
+          <FormField className="mt-4 max-w-xs" label="Veg or non-veg" description="The mark on the pack. Eggs are non-veg. Customers can ask to see only veg.">
+            <ControlledSelect
+              control={form.control}
+              name="foodType"
+              emptyOptionLabel="Not food / not sure"
+              options={[{ value: 'VEG', label: 'Veg' }, { value: 'NON_VEG', label: 'Non-veg' }]}
+            />
+          </FormField>
+          {/* Not a FormField: that is a <label>, and a click on a photo would press its first button. */}
+          <div className="mt-4 space-y-2">
+            <p className="text-sm font-semibold text-slate-800">More photos</p>
+            <p className="text-xs text-slate-500">The back of the pack, what is inside. Up to 5.</p>
+            <Controller control={form.control} name="morePhotos" render={({ field }) => <MorePhotosField value={field.value ?? []} onChange={field.onChange} />} />
           </div>
           <FormField className="mt-4 max-w-xs" label={t('maxPerOrder')} description={t('maxPerOrderHint')} error={form.formState.errors.maxPerOrder?.message}>
             <Input inputMode="numeric" placeholder={t('maxPerOrderNone')} {...form.register('maxPerOrder')} />
@@ -925,16 +974,26 @@ export function ProductFormPage() {
         </SectionCard>
 
         <SectionCard
-          title={productType === 'VARIABLE' ? t('variantsTitle') : t('priceAndStock')}
-          description={productType === 'VARIABLE' ? t('variantsDescriptionVariable') : undefined}
-          action={productType === 'VARIABLE' ? (
+          title={listsVariants ? t('variantsTitle') : t('priceAndStock')}
+          description={listsVariants ? t('variantsDescriptionVariable') : undefined}
+          action={listsVariants ? (
             <Button type="button" variant="outline" onClick={() => variantsFieldArray.append(createDefaultVariant())}>
               {t('addVariant')}
             </Button>
           ) : undefined}
         >
           <div className="space-y-4">
-            {(productType === 'VARIABLE' ? variantsFieldArray.fields : variantsFieldArray.fields.slice(0, 1)).map((field, index) => (
+            {productType === 'SIMPLE' || savedLoose ? (
+              <LooseSizesField
+                value={loose}
+                fullPrice={fullPrice}
+                onChange={(next) => {
+                  if (next.unit && next.unit !== loose.unit) form.setValue('variants.0.name', looseSizeName(next.unit, 1), { shouldDirty: true })
+                  setLooseEdit(next)
+                }}
+              />
+            ) : null}
+            {(listsVariants ? variantsFieldArray.fields : variantsFieldArray.fields.slice(0, 1)).map((field, index) => (
               <VariantEditor
                 key={field.id}
                 control={form.control}
@@ -943,7 +1002,7 @@ export function ProductFormPage() {
                 productName={productName ?? ''}
                 canRemove={variantsFieldArray.fields.length > 1}
                 isEdit={isEdit}
-                simple={productType !== 'VARIABLE' && variantsFieldArray.fields.length <= 1}
+                simple={!listsVariants && variantsFieldArray.fields.length <= 1}
                 onAddUnit={() => navigate('/units')}
                 onRemove={() => {
                   const variantId = form.getValues(`variants.${index}.id`)

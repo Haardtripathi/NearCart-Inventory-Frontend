@@ -75,6 +75,16 @@ export function useCreateProductMutation() {
   })
 }
 
+/** PUT /api/products/:id/loose-sizes: sizes next to the full 1 kg (or 1 L); none = sold by pack again. */
+export function useSetLooseSizesMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, unit, sizes }: { id: string; unit: 'KG' | 'L'; sizes: number[] }) =>
+      unwrapResponse<Product>(api.put(`/products/${id}/loose-sizes`, { unit, sizes })),
+    onSettled: () => Promise.all([queryClient.invalidateQueries({ queryKey: ['products'] }), queryClient.invalidateQueries({ queryKey: ['inventory'] })]),
+  })
+}
+
 export function useUpdateProductMutation() {
   const queryClient = useQueryClient()
 

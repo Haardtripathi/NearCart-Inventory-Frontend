@@ -1,7 +1,8 @@
+import { isLoose } from '@/lib/looseSizes'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { ImageOff, IndianRupee, Plus, Upload } from 'lucide-react'
+import { ImageOff, FileSpreadsheet, IndianRupee, Plus, Upload } from 'lucide-react'
 import { toast } from 'react-hot-toast'
 
 import { useDeleteProductMutation, useProductsQuery } from '@/features/products/products.api'
@@ -60,6 +61,14 @@ export function ProductsPage() {
                 <Link to="/master-catalog">
                   <Upload className="h-4 w-4" />
                   {t('importFromMaster')}
+                </Link>
+              </Button>
+            ) : null}
+            {permissions.canManageProducts ? (
+              <Button asChild variant="outline">
+                <Link to="/products/price-list">
+                  <FileSpreadsheet className="h-4 w-4" />
+                  Prices from a file
                 </Link>
               </Button>
             ) : null}
@@ -161,7 +170,8 @@ export function ProductsPage() {
               key: 'price',
               header: t('sellingPrice'),
               render: (product) => {
-                const prices = product.variants.map((variant) => Number(variant.sellingPrice)).filter((price) => price > 0)
+                const loose = isLoose(product)
+                const prices = product.variants.filter((variant) => !loose || !variant.stockVariantId).map((variant) => Number(variant.sellingPrice)).filter((price) => price > 0)
                 if (!prices.length) {
                   return <span className="text-xs font-semibold text-rose-700">{t('noPriceYet')}</span>
                 }

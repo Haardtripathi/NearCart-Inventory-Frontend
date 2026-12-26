@@ -11,7 +11,7 @@ import { useCreateSalesOrderMutation } from '@/features/sales-orders/sales-order
 import { useProductQuery, useProductVariantsQuery } from '@/features/products/products.api'
 import { useTaxRatesQuery } from '@/features/tax-rates/tax-rates.api'
 import { BranchSelector, CustomerSelector, ProductSelector, VariantSelector } from '@/components/inventory/selectors'
-import { ControlledSelect, DirtyStatePrompt, FormField } from '@/components/forms'
+import { CheckboxField, ControlledSelect, DirtyStatePrompt, FormField } from '@/components/forms'
 import { DisclosurePanel, PageHeader, SectionCard } from '@/components/common'
 import { Button, Input, Textarea } from '@/components/ui'
 import { usePermissions } from '@/hooks/usePermissions'
@@ -45,6 +45,7 @@ type SalesOrderFormValues = z.input<typeof salesOrderSchema>
 function normalizeSalesOrderPayload(
   values: SalesOrderFormValues,
   submitStatus: 'DRAFT' | 'PENDING',
+  handedOver: boolean,
 ): SalesOrderPayload {
   return {
     branchId: values.branchId,
@@ -53,6 +54,7 @@ function normalizeSalesOrderPayload(
     source: values.source,
     status: submitStatus,
     paymentStatus: values.paymentStatus,
+    handedOver: handedOver || undefined,
     notes: values.notes?.trim() ? values.notes : undefined,
     items: values.items.map((item) => ({
       productId: item.productId,
@@ -186,6 +188,8 @@ export function SalesOrderCreatePage() {
   const navigate = useNavigate()
   const permissions = usePermissions()
   const [submitStatus, setSubmitStatus] = useState<'DRAFT' | 'PENDING'>('PENDING')
+  // At the counter the sale is over at once: no accepting, packing or driver.
+  const [handedOver, setHandedOver] = useState(true)
   const createSalesOrderMutation = useCreateSalesOrderMutation()
   const form = useForm({
     resolver: zodResolver(salesOrderSchema),
@@ -195,11 +199,13 @@ export function SalesOrderCreatePage() {
       orderNumber: '',
       source: 'WALK_IN',
       status: 'PENDING',
-      paymentStatus: 'UNPAID',
+      paymentStatus: 'PAID',
       notes: '',
       items: [{ productId: '', variantId: '', quantity: 1, unitPrice: 0, taxRate: 0, discountAmount: 0 }],
     },
   })
+  const source = useWatch({ control: form.control, name: 'source' })
+  const finishNow = source === 'WALK_IN' && handedOver
   const itemsFieldArray = useFieldArray({
     control: form.control,
     name: 'items',
@@ -207,8 +213,8 @@ export function SalesOrderCreatePage() {
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {
-      const order = await createSalesOrderMutation.mutateAsync(normalizeSalesOrderPayload(values, submitStatus))
-      toast.success(`Sales order ${submitStatus === 'DRAFT' ? 'saved as draft' : 'created'}`)
+      const order = await createSalesOrderMutation.mutateAsync(normalizeSalesOrderPayload(values, submitStatus, finishNow && submitStatus === 'PENDING'))
+      toast.success(submitStatus === 'DRAFT' ? 'Sales order saved as draft' : order.status === 'DELIVERED' ? 'Sale done. Stock is updated' : 'Sales order created')
       navigate(`/sales-orders/${order.id}`)
     } catch (error) {
       toast.error(parseApiError(error).message || 'Could not create sales order')
@@ -256,26 +262,34 @@ export function SalesOrderCreatePage() {
                 )}
               />
             </FormField>
+            <FormField label="Where did it come from?">
+              <ControlledSelect
+                control={form.control}
+                name="source"
+                options={ORDER_SOURCES.map((item) => ({ value: item, label: getOrderSourceLabel(t, item) }))}
+              />
+            </FormField>
+            <FormField label="Payment status">
+              <ControlledSelect
+                control={form.control}
+                name="paymentStatus"
+                options={PAYMENT_STATUSES.map((item) => ({ value: item, label: getPaymentStatusLabel(t, item) }))}
+              />
+            </FormField>
           </div>
+          {source === 'WALK_IN' ? (
+            <CheckboxField
+              checked={handedOver}
+              onCheckedChange={(checked) => setHandedOver(checked === true)}
+              label="Customer has the items"
+              description="Finishes the sale and takes the items off your stock now."
+            />
+          ) : null}
           <DisclosurePanel
             title="Order preferences"
-            description="Source, payment, notes, and manual order numbers can stay optional for quicker mobile entry."
+            description="A note, or your own order number."
           >
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              <FormField label="Source">
-                <ControlledSelect
-                  control={form.control}
-                  name="source"
-                  options={ORDER_SOURCES.map((source) => ({ value: source, label: getOrderSourceLabel(t, source) }))}
-                />
-              </FormField>
-              <FormField label="Payment status">
-                <ControlledSelect
-                  control={form.control}
-                  name="paymentStatus"
-                  options={PAYMENT_STATUSES.map((item) => ({ value: item, label: getPaymentStatusLabel(t, item) }))}
-                />
-              </FormField>
               <FormField label="Order number">
                 <Input placeholder={t('orderNumberPlaceholder', { ns: 'common' })} {...form.register('orderNumber')} />
               </FormField>
@@ -319,9 +333,9 @@ export function SalesOrderCreatePage() {
               type="submit"
               onClick={() => setSubmitStatus('PENDING')}
               loading={submitStatus === 'PENDING' && createSalesOrderMutation.isPending}
-              loadingText="Saving pending order..."
+              loadingText="Saving..."
             >
-              Save pending
+              {finishNow ? 'Finish sale' : 'Save pending'}
             </Button>
           </div>
         </form>

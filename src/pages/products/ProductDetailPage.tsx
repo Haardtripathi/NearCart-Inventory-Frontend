@@ -11,6 +11,7 @@ import { DataTable, DetailGrid, DetailItem, EmptyState, ErrorState, InlineNotice
 import { Button } from '@/components/ui'
 import { formatDateTime, formatNumber, getDisplayName, failed } from '@/lib/utils'
 import { LANGUAGE_CODES, type Category } from '@/types/common'
+import { mainVariant } from '@/lib/looseSizes'
 import type { ProductVariant } from '@/types/product'
 
 function formatAttributeLabel(key: string) {
@@ -96,7 +97,7 @@ export function ProductDetailPage() {
               <Link to={`/products/${product.id}/edit`}>{t('editProduct')}</Link>
             </Button>
             <Button asChild variant="outline">
-              <Link to={`/inventory/adjustments/new?productId=${product.id}&variantId=${product.variants[0]?.id ?? ''}`}>{t('adjustStock')}</Link>
+              <Link to={`/inventory/adjustments/new?productId=${product.id}&variantId=${mainVariant(product)?.id ?? ''}`}>Adjust stock</Link>
             </Button>
             <Button asChild variant="outline">
               <Link to="/purchases/new">{t('createPurchase')}</Link>
@@ -191,7 +192,7 @@ export function ProductDetailPage() {
                 ),
               },
               { key: 'status', header: t('status', { ns: 'common' }), render: (variant) => <StatusBadge value={variant.isActive ? 'ACTIVE' : 'INACTIVE'} /> },
-              { key: 'actions', header: t('actions', { ns: 'common' }), render: (variant) => <Button asChild size="sm" variant="ghost"><Link to={`/products/${product.id}/variants/${variant.id}/edit`}>{t('edit', { ns: 'common' })}</Link></Button> },
+              { key: 'actions', header: t('actions', { ns: 'common' }), render: (variant) => variant.stockVariantId ? <span className="text-xs text-slate-500">Follows {mainVariant(product)?.name}</span> : <Button asChild size="sm" variant="ghost"><Link to={`/products/${product.id}/variants/${variant.id}/edit`}>{t('edit', { ns: 'common' })}</Link></Button> },
             ]}
             items={product.variants}
             empty={<EmptyState title={t('noVariantsTitle')} />}

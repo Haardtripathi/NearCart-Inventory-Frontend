@@ -86,7 +86,8 @@ export function PricesPage() {
         <Card className="divide-y divide-slate-100">
           {products.data.items.flatMap((product) =>
             product.variants
-              .filter((variant) => variant.isActive)
+              // 250 g follows the price of 1 kg.
+              .filter((variant) => variant.isActive && !variant.stockVariantId)
               .map((variant) => (
                 <PriceRow
                   key={variant.id}

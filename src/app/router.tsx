@@ -90,6 +90,12 @@ export const router = createBrowserRouter([
             }),
           },
           {
+            path: 'products/price-list',
+            lazy: async () => ({
+              Component: (await import('@/pages/products/PriceListPage')).PriceListPage,
+            }),
+          },
+          {
             path: 'products/new',
             lazy: async () => ({
               Component: (await import('@/pages/products/ProductFormPage')).ProductFormPage,
